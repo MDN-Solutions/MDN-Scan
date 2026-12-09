@@ -42,6 +42,7 @@ std::string Dtc::to_string() const {
             break;
         case DtcSystem::Network:
             result += "U";
+            break;
 
         default:
             return "";
