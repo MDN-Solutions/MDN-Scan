@@ -13,7 +13,7 @@ enum class DtcSystem : std::uint8_t {
 };
 
 class Dtc {
-    public:
+public:
     // public method that creates a DTC object
     static std::optional<Dtc> create(DtcSystem system, std::uint8_t second_character,
                                      std::uint16_t suffix);
