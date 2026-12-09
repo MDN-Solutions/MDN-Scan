@@ -20,6 +20,7 @@ TEST(DtcTest, AcceptsMaximumValidValues) {
 
 TEST(DtcTest, RejectsInvalidSystem) {
     const auto result = Dtc::create(static_cast<DtcSystem>(4), 0, 0x301);
+     // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
 
     EXPECT_FALSE(result.has_value());
 }
