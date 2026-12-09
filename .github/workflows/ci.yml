@@ -1,9 +1,11 @@
 name: CI
 
-# Stage 1  formatting and linters (fast, run in parallel)
-# Stage 2  clippy + build and tests on Windows (MSVC x64/x86) and Linux (GCC, Clang),
-#          with a check that the binaries really have the exploit mitigations
-# Stage 3  ASan+UBSan, TSan, clang-tidy, libFuzzer, OBD-II emulator tests
+# Stage 1  formatting and linters, clippy, build and tests on Windows (MSVC x64/x86)
+#          and Linux (GCC, Clang) with a check that the binaries really have the
+#          exploit mitigations. All in parallel: a formatting error does not hide
+#          build or test failures, so one push shows every problem.
+#          Fix formatting locally with scripts/fix-lint.sh.
+# Stage 2  ASan+UBSan, TSan, clang-tidy, libFuzzer, OBD-II emulator tests
 # Gate     "CI OK" is the only required status check for branch protection.
 
 on:
@@ -131,10 +133,8 @@ jobs:
           gdlint godot
           gdformat --check godot
 
-  # ---------------------------------------------------------------- stage 2 --
   clippy:
     name: clippy
-    needs: [rustfmt, clang-format, typos, workflows, scripts]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -153,7 +153,6 @@ jobs:
 
   build:
     name: Build & test (${{ matrix.name }})
-    needs: [rustfmt, clang-format, typos, workflows, scripts]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     permissions:
@@ -261,7 +260,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # ---------------------------------------------------------------- stage 3 --
+  # ---------------------------------------------------------------- stage 2 --
   sanitizers:
     name: Sanitizers (${{ matrix.name }})
     needs: [build]

@@ -1,4 +1,10 @@
 # GoogleTest macros (TEST, EXPECT_*) expand to code that trips these checks.
+# Also off in tests:
+# - bugprone-unchecked-optional-access: does not see that ASSERT_TRUE(opt)
+#   stops the test, so every opt->x / opt.value() after it is reported.
+# - clang-analyzer-optin.core.EnumCastOutOfRange: tests cast out-of-range
+#   values on purpose to check that invalid input is rejected.
+# Product code (core/src, app, ...) keeps every check.
 InheritParentConfig: true
 Checks: >
   -cert-err58-cpp,
@@ -6,4 +12,6 @@ Checks: >
   -cppcoreguidelines-owning-memory,
   -cppcoreguidelines-special-member-functions,
   -misc-use-anonymous-namespace,
-  -readability-function-cognitive-complexity
+  -readability-function-cognitive-complexity,
+  -bugprone-unchecked-optional-access,
+  -clang-analyzer-optin.core.EnumCastOutOfRange
