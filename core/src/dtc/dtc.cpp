@@ -1,39 +1,36 @@
 #include "capo/dtc/dtc.hpp"
-#include <iostream>
+
 #include <iomanip>
+#include <iostream>
+#include <sstream>
 
 namespace capo::dtc {
-    Dtc::Dtc(
-        DtcSystem system,
-        std::uint8_t second_character,
-        std::uint16_t suffix
-    ) : system_(system), second_character_(second_character), suffix_(suffix) {}
+Dtc::Dtc(DtcSystem system, std::uint8_t second_character, std::uint16_t suffix)
+    : system_(system), second_character_(second_character), suffix_(suffix) {}
 
-    std::optional<Dtc> Dtc::create(
-        DtcSystem system,
-        std::uint8_t second_character,
-        std::uint16_t suffix
-    ) {
-        if (system != DtcSystem::Powertrain && system != DtcSystem::Chassis && system != DtcSystem::Body && system != DtcSystem::Network) {
-            return std::nullopt;
-        }
-
-        if (second_character > 0x03) {
-            return std::nullopt;
-        }
-
-        if (suffix > 0xFFF) {
-            return std::nullopt;
-        }
-
-        return Dtc(system, second_character, suffix);   
+std::optional<Dtc> Dtc::create(DtcSystem system, std::uint8_t second_character,
+                               std::uint16_t suffix) {
+    if (system != DtcSystem::Powertrain && system != DtcSystem::Chassis &&
+        system != DtcSystem::Body && system != DtcSystem::Network) {
+        return std::nullopt;
     }
 
-    std::string Dtc::to_string() const {
-        std::string result;
+    if (second_character > 0x03) {
+        return std::nullopt;
+    }
 
-        // Adiciona o primeiro caractere baseado no sistema que o DTC pertence
-        switch (system_) {
+    if (suffix > 0xFFF) {
+        return std::nullopt;
+    }
+
+    return Dtc(system, second_character, suffix);
+}
+
+std::string Dtc::to_string() const {
+    std::string result;
+
+    // Adds the first character based on the DTC system
+    switch (system_) {
         case DtcSystem::Powertrain:
             result += "P";
             break;
@@ -45,29 +42,19 @@ namespace capo::dtc {
             break;
         case DtcSystem::Network:
             result += "U";
-        
+
         default:
             return "";
-        }
-        // Adiciona o segundo caractere
-        result += std::to_string(second_character_);
+    }
+    // Adds the second character
+    result += std::to_string(second_character_);
 
-        // Adiciona o sufixo com 3 dígitos hexadecimais
-        std::ostringstream oss; // cria um stream de saída para formatar o sufixo
-        oss << std::uppercase
-        << std::hex
-        << std::setfill('0')
-        << std::setw(3)
-        << suffix_;
+    // Adds the suffix with 3 hexadecimal digits
+    std::ostringstream oss;  // creates an output stream to format the suffix
+    oss << std::uppercase << std::hex << std::setfill('0') << std::setw(3) << suffix_;
 
     result += oss.str();
 
-        return result;
-
-    }
+    return result;
 }
-
-
-    
-
-
+}  // namespace capo::dtc
