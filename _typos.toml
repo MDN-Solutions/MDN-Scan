@@ -3,6 +3,10 @@
 [files]
 extend-exclude = ["Cargo.lock", "*.png", "*.svg", "*.glb", "godot/assets/"]
 
+[default]
+# clang-tidy check names in NOLINT comments (e.g. clang-analyzer-optin.*).
+extend-ignore-re = ["NOLINT(NEXTLINE|BEGIN|END)?\\([^)]*\\)"]
+
 [default.extend-words]
 # Portuguese
 auxiliar = "auxiliar"

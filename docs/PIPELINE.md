@@ -2,7 +2,7 @@
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | PR, push to `main`, merge queue, weekly | rustfmt, clang-format, typos, actionlint + zizmor, ruff + gdtoolkit → clippy, build + tests on Windows (MSVC x64 and x86) and Linux (GCC, Clang) + check that the binaries have the exploit mitigations → ASan+UBSan, TSan, clang-tidy, libFuzzer, OBD-II emulator tests → `CI OK` gate |
+| `ci.yml` | PR, push to `main`, merge queue, weekly | in parallel: rustfmt, clang-format, typos, actionlint + zizmor, ruff + gdtoolkit, clippy, build + tests on Windows (MSVC x64 and x86) and Linux (GCC, Clang) + check that the binaries have the exploit mitigations → ASan+UBSan, TSan, clang-tidy, libFuzzer, OBD-II emulator tests → `CI OK` gate |
 | `security.yml` | PR, `main`, weekly | cargo-deny (RustSec, licenses, sources), dependency review (blocks PRs adding vulnerable deps), CodeQL `security-and-quality` for C++, Rust and the workflows, gitleaks (secrets in the git history) |
 | `scorecard.yml` | `main`, weekly | OpenSSF Scorecard (public score + README badge) |
 | `pr-title.yml` | PR | Enforces Conventional Commits in PR titles |
@@ -22,7 +22,7 @@ ECUs, data packages), so the C++ side is checked at several levels:
 | Standard library assertions (`_GLIBCXX_ASSERTIONS`, `_MSVC_STL_HARDENING`; `_GLIBCXX_DEBUG` under ASan) | out-of-bounds `operator[]`, invalid iterators | all builds |
 | ASan + UBSan, TSan | buffer overflows, use-after-free, leaks, undefined behaviour, data races | `asan`, `tsan` presets |
 | libFuzzer | crashes on malformed or hostile input | `fuzz` preset, 1 min per fuzzer on PRs, 15 min weekly |
-| clang-tidy (`bugprone`, `cert`, `clang-analyzer` incl. `security.*`, `cppcoreguidelines`, …) | unsafe APIs (`strcpy`, CWE-119), C arrays, uninitialised variables, … | `.clang-tidy`, every finding is an error |
+| clang-tidy (`bugprone`, `cert`, `clang-analyzer` incl. `security.*`, `cppcoreguidelines`, …) | unsafe APIs (`strcpy`, CWE-119), C arrays, uninitialised variables, … | `.clang-tidy`, every finding is an error (`core/tests/.clang-tidy` turns off two checks that are only noise with GoogleTest) |
 | CodeQL `security-and-quality` | taint flows, injection, integer overflows, … | Security tab |
 | 32-bit build (MSVC x86) | 32-bit `size_t` truncation (the J2534 bridge is 32-bit) | CI build matrix |
 
@@ -125,6 +125,16 @@ TCP port 35000), which also produces `SEARCHING...`, multi-frame responses and
    the signing step in `release.yml`, before the SHA256SUMS step.
 
 ## Local usage
+
+Before pushing, fix the formatting (clang-format, rustfmt, ruff, gdformat) and
+see the remaining lint problems with one command:
+
+```bash
+pip install --require-hashes --no-deps -r .github/requirements/ci-tools.txt  # same versions as CI
+scripts/fix-lint.sh
+```
+
+Build and test:
 
 ```bash
 cmake --preset dev && cmake --build --preset dev && ctest --preset dev
