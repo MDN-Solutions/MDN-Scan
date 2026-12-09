@@ -19,8 +19,9 @@ TEST(DtcTest, AcceptsMaximumValidValues) {
 }
 
 TEST(DtcTest, RejectsInvalidSystem) {
+    // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
     const auto result = Dtc::create(static_cast<DtcSystem>(4), 0, 0x301);
-     // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+     
 
     EXPECT_FALSE(result.has_value());
 }
@@ -41,12 +42,12 @@ TEST(DtcTest, ConvertsPowertrainCode) {
     const auto dtc = Dtc::create(DtcSystem::Powertrain, 1, 0x02A);
 
     ASSERT_TRUE(dtc.has_value());
-    EXPECT_EQ(dtc->to_string(), "P102A");
+    EXPECT_EQ(dtc.value().to_string(), "P102A");
 }
 
 TEST(DtcTest, ConvertsChassisCode) {
     const auto dtc = Dtc::create(DtcSystem::Chassis, 1, 0x02A);
 
     ASSERT_TRUE(dtc.has_value());
-    EXPECT_EQ(dtc->to_string(), "C102A");
+    EXPECT_EQ(dtc.value().to_string(), "C102A");
 }
