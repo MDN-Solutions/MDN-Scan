@@ -7,7 +7,6 @@
 | `scorecard.yml` | `main`, weekly | OpenSSF Scorecard (public score + README badge) |
 | `pr-title.yml` | PR | Enforces Conventional Commits in PR titles |
 | `release.yml` | push to `main` | release-please Release PR → on merge: draft release → Windows ZIP/NSIS, Linux tar.gz/AppImage (tested, hardening-checked, smoke-tested) → SHA256SUMS + signed SLSA build provenance → publish |
-| `claude.yml`, `claude-review.yml` | PR, comments | Claude review and `@claude` (unchanged, now pinned by SHA) |
 
 ## C++ security layers
 
