@@ -1,0 +1,640 @@
+# Códigos DTC genéricos (SAE J2012 / ISO 15031-6) com descrição em pt-BR.
+# Colunas (separadas por TAB):
+#   código | descrição pt-BR | título de referência (en) | fontes | situação | nota
+# - "fontes" são ids de tools/dtc/sources.toml, separados por vírgula.
+# - "situação": validado | revisado | corrigido | incluido | referencia_insuficiente
+# - A descrição é o significado GENÉRICO da J2012. Montadoras podem usar o mesmo
+#   código com significado próprio; nunca trate esta base como universal.
+# - Ordenado por código (ordem ASCII). O .inc é gerado por gen_dtc_table.py.
+# - Histórico da auditoria de 2026-12-13 em tools/dtc/audit/.
+C0035	Alimentação do sensor de velocidade da roda dianteira direita	Right Front Wheel Speed Sensor Supply	obdex,wal33d	corrigido	Descrição anterior (sensor de roda) não corresponde à J2012; pode vir de numeração de fabricante, não confirmada nas fontes consultadas; ver tools/dtc/audit; Significado genérico SAE J2012; montadoras podem usar C0xxx com significado próprio
+C0040	Interruptor do pedal de freio A	Brake Pedal Switch A	obdex,wal33d	corrigido	Descrição anterior (sensor de roda) não corresponde à J2012; pode vir de numeração de fabricante, não confirmada nas fontes consultadas; ver tools/dtc/audit; Significado genérico SAE J2012; montadoras podem usar C0xxx com significado próprio
+C0045	Sensor de pressão do freio B	Brake Pressure Sensor B	obdex,wal33d	corrigido	Descrição anterior (sensor de roda) não corresponde à J2012; pode vir de numeração de fabricante, não confirmada nas fontes consultadas; ver tools/dtc/audit; Significado genérico SAE J2012; montadoras podem usar C0xxx com significado próprio
+C0050	Circuito do sensor de velocidade da roda traseira direita	Right Rear Wheel Speed Sensor Circuit Malfunction	obdex	referencia_insuficiente	Confirmado por uma única fonte; Significado genérico SAE J2012; montadoras podem usar C0xxx com significado próprio
+P0010	Atuador de posição do comando de válvulas A - circuito (banco 1)	A" Camshaft Position Actuator Circuit (Bank 1)	obdex,wal33d,python-obd	validado	
+P0011	Posição do comando de válvulas A - ponto muito adiantado ou desempenho do sistema (banco 1)	A" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)	obdex,wal33d,python-obd	validado	
+P0012	Posição do comando de válvulas A - ponto muito atrasado (banco 1)	A" Camshaft Position - Timing Over-Retarded (Bank 1)	obdex,wal33d,python-obd	validado	
+P0013	Atuador de posição do comando de válvulas B - circuito (banco 1)	B" Camshaft Position Actuator Circuit (Bank 1)	obdex,wal33d,python-obd	validado	
+P0014	Posição do comando de válvulas B - ponto muito adiantado ou desempenho do sistema (banco 1)	B" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)	obdex,wal33d,python-obd	validado	
+P0015	Posição do comando de válvulas B - ponto muito atrasado (banco 1)	B" Camshaft Position - Timing Over-Retarded (Bank 1)	obdex,wal33d,python-obd	validado	
+P0016	Correlação entre posição do virabrequim e posição do comando de válvulas (banco 1, sensor A)	Crankshaft Position - Camshaft Position Correlation (Bank 1 Sensor A)	obdex,wal33d,python-obd	validado	
+P0017	Correlação entre posição do virabrequim e posição do comando de válvulas (banco 1, sensor B)	Crankshaft Position - Camshaft Position Correlation (Bank 1 Sensor B)	obdex,wal33d,python-obd	validado	
+P0018	Correlação entre posição do virabrequim e posição do comando de válvulas (banco 2, sensor A)	Crankshaft Position - Camshaft Position Correlation (Bank 2 Sensor A)	obdex,wal33d,python-obd	validado	
+P0019	Correlação entre posição do virabrequim e posição do comando de válvulas (banco 2, sensor B)	Crankshaft Position - Camshaft Position Correlation (Bank 2 Sensor B)	obdex,wal33d,python-obd	validado	
+P0020	Atuador de posição do comando de válvulas A - circuito (banco 2)	A" Camshaft Position Actuator Circuit (Bank 2)	obdex,wal33d,python-obd	validado	
+P0021	Posição do comando de válvulas A - ponto muito adiantado ou desempenho do sistema (banco 2)	A" Camshaft Position - Timing Over-Advanced or System Performance (Bank 2)	obdex,wal33d,python-obd	validado	
+P0022	Posição do comando de válvulas A - ponto muito atrasado (banco 2)	A" Camshaft Position - Timing Over-Retarded (Bank 2)	obdex,wal33d,python-obd	validado	
+P0023	Atuador de posição do comando de válvulas B - circuito (banco 2)	B" Camshaft Position Actuator Circuit (Bank 2)	obdex,wal33d,python-obd	validado	
+P0024	Posição do comando de válvulas B - ponto muito adiantado ou desempenho do sistema (banco 2)	B" Camshaft Position - Timing Over-Advanced or System Performance (Bank 2)	obdex,wal33d,python-obd	validado	
+P0025	Posição do comando de válvulas B - ponto muito atrasado (banco 2)	B" Camshaft Position - Timing Over-Retarded (Bank 2)	obdex,wal33d,python-obd	validado	
+P0030	Circuito de controle do aquecedor da sonda lambda (banco 1, sensor 1)	HO2S Heater Control Circuit (Bank 1 Sensor 1)	obdex,wal33d,python-obd	validado	
+P0031	Circuito de controle do aquecedor da sonda lambda - sinal baixo (banco 1, sensor 1)	HO2S Heater Control Circuit Low (Bank 1 Sensor 1)	obdex,wal33d,python-obd	validado	
+P0032	Circuito de controle do aquecedor da sonda lambda - sinal alto (banco 1, sensor 1)	HO2S Heater Control Circuit High (Bank 1 Sensor 1)	obdex,wal33d,python-obd	validado	
+P0033	Circuito de controle da válvula de alívio (bypass) do turbocompressor	Turbocharger/Supercharger Bypass Valve A Control Circuit	obdex,wal33d,python-obd	validado	
+P0034	Circuito de controle da válvula de alívio (bypass) do turbocompressor - sinal baixo	Turbocharger/Supercharger Bypass Valve A Control Circuit Low	obdex,wal33d,python-obd	validado	
+P0035	Circuito de controle da válvula de alívio (bypass) do turbocompressor - sinal alto	Turbocharger/Supercharger Bypass Valve A Control Circuit High	obdex,wal33d,python-obd	validado	
+P0036	Circuito de controle do aquecedor da sonda lambda (banco 1, sensor 2)	HO2S Heater Control Circuit (Bank 1 Sensor 2)	obdex,wal33d,python-obd	validado	
+P0037	Circuito de controle do aquecedor da sonda lambda - sinal baixo (banco 1, sensor 2)	HO2S Heater Control Circuit Low (Bank 1 Sensor 2)	obdex,wal33d,python-obd	validado	
+P0038	Circuito de controle do aquecedor da sonda lambda - sinal alto (banco 1, sensor 2)	HO2S Heater Control Circuit High (Bank 1 Sensor 2)	obdex,wal33d,python-obd	validado	
+P0040	Sinais das sondas lambda invertidos entre banco 1 sensor 1 e banco 2 sensor 1	O2 Sensor Signals Swapped Bank 1 Sensor 1/Bank 2 Sensor 1	obdex,wal33d,python-obd	validado	
+P0041	Sinais das sondas lambda invertidos entre banco 1 sensor 2 e banco 2 sensor 2	O2 Sensor Signals Swapped Bank 1 Sensor 2/Bank 2 Sensor 2	obdex,wal33d,python-obd	validado	
+P0042	Circuito de controle do aquecedor da sonda lambda (banco 1, sensor 3)	HO2S Heater Control Circuit (Bank 1 Sensor 3)	obdex,wal33d,python-obd	validado	
+P0043	Circuito de controle do aquecedor da sonda lambda - sinal baixo (banco 1, sensor 3)	HO2S Heater Control Circuit Low (Bank 1 Sensor 3)	obdex,wal33d,python-obd	validado	
+P0044	Circuito de controle do aquecedor da sonda lambda - sinal alto (banco 1, sensor 3)	HO2S Heater Control Circuit High (Bank 1 Sensor 3)	obdex,wal33d,python-obd	validado	
+P0050	Circuito de controle do aquecedor da sonda lambda (banco 2, sensor 1)	HO2S Heater Control Circuit (Bank 2 Sensor 1)	obdex,wal33d,python-obd	validado	
+P0051	Circuito de controle do aquecedor da sonda lambda - sinal baixo (banco 2, sensor 1)	HO2S Heater Control Circuit Low (Bank 2 Sensor 1)	obdex,wal33d,python-obd	validado	
+P0052	Circuito de controle do aquecedor da sonda lambda - sinal alto (banco 2, sensor 1)	HO2S Heater Control Circuit High (Bank 2 Sensor 1)	obdex,wal33d,python-obd	validado	
+P0053	Resistência do aquecedor da sonda lambda (banco 1, sensor 1)	HO2S Heater Resistance Bank 1 Sensor 1	obdex,wal33d,python-obd	validado	
+P0054	Resistência do aquecedor da sonda lambda (banco 1, sensor 2)	HO2S Heater Resistance Bank 1 Sensor 2	obdex,wal33d,python-obd	validado	
+P0055	Resistência do aquecedor da sonda lambda (banco 1, sensor 3)	HO2S Heater Resistance Bank 1 Sensor 3	obdex,wal33d,python-obd	validado	
+P0056	Circuito de controle do aquecedor da sonda lambda (banco 2, sensor 2)	HO2S Heater Control Circuit (Bank 2 Sensor 2)	obdex,wal33d,python-obd	validado	
+P0057	Circuito de controle do aquecedor da sonda lambda - sinal baixo (banco 2, sensor 2)	HO2S Heater Control Circuit Low (Bank 2 Sensor 2)	obdex,wal33d,python-obd	validado	
+P0058	Circuito de controle do aquecedor da sonda lambda - sinal alto (banco 2, sensor 2)	HO2S Heater Control Circuit High (Bank 2 Sensor 2)	obdex,wal33d,python-obd	validado	
+P0059	Resistência do aquecedor da sonda lambda (banco 2, sensor 1)	HO2S Heater Resistance Bank 2 Sensor 1	obdex,wal33d,python-obd	validado	
+P0060	Resistência do aquecedor da sonda lambda (banco 2, sensor 2)	HO2S Heater Resistance Bank 2 Sensor 2	obdex,wal33d,python-obd	validado	
+P0061	Resistência do aquecedor da sonda lambda (banco 2, sensor 3)	HO2S Heater Resistance Bank 2 Sensor 3	obdex,wal33d,python-obd	validado	
+P0062	Circuito de controle do aquecedor da sonda lambda (banco 2, sensor 3)	HO2S Heater Control Circuit (Bank 2 Sensor 3)	obdex,wal33d,python-obd	validado	
+P0063	Circuito de controle do aquecedor da sonda lambda - sinal baixo (banco 2, sensor 3)	HO2S Heater Control Circuit Low (Bank 2 Sensor 3)	obdex,wal33d,python-obd	validado	
+P0064	Circuito de controle do aquecedor da sonda lambda - sinal alto (banco 2, sensor 3)	HO2S Heater Control Circuit High (Bank 2 Sensor 3)	obdex,wal33d,python-obd	validado	
+P0068	Correlação entre MAP/MAF e posição da borboleta	MAP/MAF - Throttle Position Correlation	obdex,wal33d,python-obd	validado	
+P0069	Correlação entre pressão absoluta do coletor (MAP) e pressão barométrica	Manifold Absolute Pressure - Barometric Pressure Correlation	obdex,wal33d,python-obd	validado	
+P0070	Sensor de temperatura do ar ambiente - circuito	Ambient Air Temperature Sensor Circuit A	obdex,wal33d,python-obd	validado	
+P0071	Sensor de temperatura do ar ambiente - faixa/desempenho do circuito	Ambient Air Temperature Sensor Circuit A Range/Performance	obdex,wal33d,python-obd	validado	
+P0072	Sensor de temperatura do ar ambiente - sinal baixo no circuito	Ambient Air Temperature Sensor Circuit A Low	obdex,wal33d,python-obd	validado	
+P0073	Sensor de temperatura do ar ambiente - sinal alto no circuito	Ambient Air Temperature Sensor Circuit A High	obdex,wal33d,python-obd	validado	
+P0074	Sensor de temperatura do ar ambiente - circuito intermitente	Ambient Air Temperature Sensor Circuit A Intermittent/Erratic	obdex,wal33d,python-obd	validado	
+P0100	Sensor de fluxo de massa ou volume de ar (MAF) - circuito	Mass or Volume Air Flow Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0101	Sensor de fluxo de massa ou volume de ar (MAF) - faixa/desempenho do circuito	Mass or Volume Air Flow Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0102	Sensor de fluxo de massa ou volume de ar (MAF) - sinal baixo no circuito	Mass or Volume Air Flow Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0103	Sensor de fluxo de massa ou volume de ar (MAF) - sinal alto no circuito	Mass or Volume Air Flow Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0104	Sensor de fluxo de massa ou volume de ar (MAF) - circuito intermitente	Mass or Volume Air Flow Sensor A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0105	Sensor de pressão absoluta do coletor (MAP)/pressão barométrica - circuito	Manifold Absolute Pressure/Barometric Pressure Sensor Circuit	obdex,wal33d,python-obd	validado	
+P0106	Sensor de pressão absoluta do coletor (MAP)/pressão barométrica - faixa/desempenho do circuito	Manifold Absolute Pressure/Barometric Pressure Sensor Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0107	Sensor de pressão absoluta do coletor (MAP)/pressão barométrica - sinal baixo no circuito	Manifold Absolute Pressure/Barometric Pressure Sensor Circuit Low	obdex,wal33d,python-obd	validado	
+P0108	Sensor de pressão absoluta do coletor (MAP)/pressão barométrica - sinal alto no circuito	Manifold Absolute Pressure/Barometric Pressure Sensor Circuit High	obdex,wal33d,python-obd	validado	
+P0109	Sensor de pressão absoluta do coletor (MAP)/pressão barométrica - circuito intermitente	Manifold Absolute Pressure/Barometric Pressure Sensor Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0110	Sensor 1 de temperatura do ar de admissão (IAT) - circuito (banco 1)	Intake Air Temperature Sensor 1 Circuit Bank 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0111	Sensor 1 de temperatura do ar de admissão (IAT) - faixa/desempenho do circuito (banco 1)	Intake Air Temperature Sensor 1 Circuit Range/Performance Bank 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0112	Sensor 1 de temperatura do ar de admissão (IAT) - sinal baixo no circuito (banco 1)	Intake Air Temperature Sensor 1 Circuit Low Bank 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0113	Sensor 1 de temperatura do ar de admissão (IAT) - sinal alto no circuito (banco 1)	Intake Air Temperature Sensor 1 Circuit High Bank 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0114	Sensor 1 de temperatura do ar de admissão (IAT) - circuito intermitente/irregular (banco 1)	Intake Air Temperature Sensor 1 Circuit Intermittent/Erratic Bank 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0115	Sensor 1 de temperatura do líquido de arrefecimento do motor (ECT) - circuito	Engine Coolant Temperature Sensor 1 Circuit	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0116	Sensor 1 de temperatura do líquido de arrefecimento do motor (ECT) - faixa/desempenho do circuito	Engine Coolant Temperature Sensor 1 Circuit Range/Performance	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0117	Sensor 1 de temperatura do líquido de arrefecimento do motor (ECT) - sinal baixo no circuito	Engine Coolant Temperature Sensor 1 Circuit Low	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0118	Sensor 1 de temperatura do líquido de arrefecimento do motor (ECT) - sinal alto no circuito	Engine Coolant Temperature Sensor 1 Circuit High	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0119	Sensor 1 de temperatura do líquido de arrefecimento do motor (ECT) - circuito intermitente/irregular	Engine Coolant Temperature Sensor 1 Circuit Intermittent/Erratic	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0120	Sensor/interruptor de posição da borboleta/pedal A - circuito	Throttle/Pedal Position Sensor/Switch A Circuit	obdex,wal33d,python-obd	validado	
+P0121	Sensor/interruptor de posição da borboleta/pedal A - faixa/desempenho do circuito	Throttle/Pedal Position Sensor/Switch A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0122	Sensor/interruptor de posição da borboleta/pedal A - sinal baixo no circuito	Throttle/Pedal Position Sensor/Switch A Circuit Low	obdex,wal33d,python-obd	validado	
+P0123	Sensor/interruptor de posição da borboleta/pedal A - sinal alto no circuito	Throttle/Pedal Position Sensor/Switch A Circuit High	obdex,wal33d,python-obd	validado	
+P0124	Sensor/interruptor de posição da borboleta/pedal A - circuito intermitente	Throttle/Pedal Position Sensor/Switch A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0125	Temperatura do líquido de arrefecimento insuficiente para controle de combustível em malha fechada	Insufficient Coolant Temperature for Closed Loop Fuel Control	obdex,wal33d,python-obd	validado	
+P0126	Temperatura do líquido de arrefecimento insuficiente para funcionamento estável	Insufficient Coolant Temperature for Stable Operation	obdex,wal33d,python-obd	validado	
+P0127	Temperatura do ar de admissão muito alta	Intake Air Temperature Too High	obdex,wal33d,python-obd	validado	
+P0128	Válvula termostática - temperatura do líquido de arrefecimento abaixo da temperatura de regulagem	Coolant Thermostat (Coolant Temperature Below Thermostat Regulating Temperature)	obdex,wal33d,python-obd	validado	
+P0129	Pressão barométrica muito baixa	Barometric Pressure Too Low	obdex,wal33d,python-obd	validado	
+P0130	Circuito da sonda lambda (banco 1, sensor 1)	O2 Sensor Circuit Bank 1 Sensor 1	obdex,wal33d,python-obd	validado	
+P0131	Sonda lambda - tensão baixa no circuito (banco 1, sensor 1)	O2 Sensor Circuit Low Voltage Bank 1 Sensor 1	obdex,wal33d,python-obd	validado	
+P0132	Sonda lambda - tensão alta no circuito (banco 1, sensor 1)	O2 Sensor Circuit High Voltage Bank 1 Sensor 1	obdex,wal33d,python-obd	validado	
+P0133	Sonda lambda - resposta lenta (banco 1, sensor 1)	O2 Sensor Circuit Slow Response Bank 1 Sensor 1	obdex,wal33d,python-obd	validado	
+P0134	Sonda lambda - nenhuma atividade detectada (banco 1, sensor 1)	O2 Sensor Circuit No Activity Detected Bank 1 Sensor 1	obdex,wal33d,python-obd	validado	
+P0135	Circuito do aquecedor da sonda lambda (banco 1, sensor 1)	O2 Sensor Heater Circuit Bank 1 Sensor 1	obdex,wal33d,python-obd	validado	
+P0136	Circuito da sonda lambda (banco 1, sensor 2)	O2 Sensor Circuit Bank 1 Sensor 2	obdex,wal33d,python-obd	validado	
+P0137	Sonda lambda - tensão baixa no circuito (banco 1, sensor 2)	O2 Sensor Circuit Low Voltage Bank 1 Sensor 2	obdex,wal33d,python-obd	validado	
+P0138	Sonda lambda - tensão alta no circuito (banco 1, sensor 2)	O2 Sensor Circuit High Voltage Bank 1 Sensor 2	obdex,wal33d,python-obd	validado	
+P0139	Sonda lambda - resposta lenta (banco 1, sensor 2)	O2 Sensor Circuit Slow Response Bank 1 Sensor 2	obdex,wal33d,python-obd	validado	
+P013A	Sonda lambda - resposta lenta na transição de rico para pobre (banco 1, sensor 2)	O2 Sensor Slow Response - Rich to Lean Bank 1 Sensor 2	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P013B	Sonda lambda - resposta lenta na transição de pobre para rico (banco 1, sensor 2)	O2 Sensor Slow Response - Lean to Rich Bank 1 Sensor 2	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P0140	Sonda lambda - nenhuma atividade detectada (banco 1, sensor 2)	O2 Sensor Circuit No Activity Detected Bank 1 Sensor 2	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0141	Circuito do aquecedor da sonda lambda (banco 1, sensor 2)	O2 Sensor Heater Circuit Bank 1 Sensor 2	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0142	Circuito da sonda lambda (banco 1, sensor 3)	O2 Sensor Circuit Bank 1 Sensor 3	obdex,wal33d,python-obd	validado	
+P0143	Sonda lambda - tensão baixa no circuito (banco 1, sensor 3)	O2 Sensor Circuit Low Voltage Bank 1 Sensor 3	obdex,wal33d,python-obd	validado	
+P0144	Sonda lambda - tensão alta no circuito (banco 1, sensor 3)	O2 Sensor Circuit High Voltage Bank 1 Sensor 3	obdex,wal33d,python-obd	validado	
+P0145	Sonda lambda - resposta lenta (banco 1, sensor 3)	O2 Sensor Circuit Slow Response Bank 1 Sensor 3	obdex,wal33d,python-obd	validado	
+P0146	Sonda lambda - nenhuma atividade detectada (banco 1, sensor 3)	O2 Sensor Circuit No Activity Detected Bank 1 Sensor 3	obdex,wal33d,python-obd	validado	
+P0147	Circuito do aquecedor da sonda lambda (banco 1, sensor 3)	O2 Sensor Heater Circuit Bank 1 Sensor 3	obdex,wal33d,python-obd	validado	
+P0148	Erro no fornecimento de combustível	Fuel Delivery Error	obdex,wal33d,python-obd	validado	
+P0149	Erro no ponto de injeção de combustível	Fuel Timing Error	obdex,wal33d,python-obd	validado	
+P0150	Circuito da sonda lambda (banco 2, sensor 1)	O2 Sensor Circuit Bank 2 Sensor 1	obdex,wal33d,python-obd	validado	
+P0151	Sonda lambda - tensão baixa no circuito (banco 2, sensor 1)	O2 Sensor Circuit Low Voltage Bank 2 Sensor 1	obdex,wal33d,python-obd	validado	
+P0152	Sonda lambda - tensão alta no circuito (banco 2, sensor 1)	O2 Sensor Circuit High Voltage Bank 2 Sensor 1	obdex,wal33d,python-obd	validado	
+P0153	Sonda lambda - resposta lenta (banco 2, sensor 1)	O2 Sensor Circuit Slow Response Bank 2 Sensor 1	obdex,wal33d,python-obd	validado	
+P0154	Sonda lambda - nenhuma atividade detectada (banco 2, sensor 1)	O2 Sensor Circuit No Activity Detected Bank 2 Sensor 1	obdex,wal33d,python-obd	validado	
+P0155	Circuito do aquecedor da sonda lambda (banco 2, sensor 1)	O2 Sensor Heater Circuit Bank 2 Sensor 1	obdex,wal33d,python-obd	validado	
+P0156	Circuito da sonda lambda (banco 2, sensor 2)	O2 Sensor Circuit Bank 2 Sensor 2	obdex,wal33d,python-obd	validado	
+P0157	Sonda lambda - tensão baixa no circuito (banco 2, sensor 2)	O2 Sensor Circuit Low Voltage Bank 2 Sensor 2	obdex,wal33d,python-obd	validado	
+P0158	Sonda lambda - tensão alta no circuito (banco 2, sensor 2)	O2 Sensor Circuit High Voltage Bank 2 Sensor 2	obdex,wal33d,python-obd	validado	
+P0159	Sonda lambda - resposta lenta (banco 2, sensor 2)	O2 Sensor Circuit Slow Response Bank 2 Sensor 2	obdex,wal33d,python-obd	validado	
+P015A	Sonda lambda - resposta atrasada na transição de rico para pobre (banco 1, sensor 1)	O2 Sensor Delayed Response - Rich to Lean Bank 1 Sensor 1	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P015B	Sonda lambda - resposta atrasada na transição de pobre para rico (banco 1, sensor 1)	O2 Sensor Delayed Response - Lean to Rich Bank 1 Sensor 1	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P0160	Sonda lambda - nenhuma atividade detectada (banco 2, sensor 2)	O2 Sensor Circuit No Activity Detected Bank 2 Sensor 2	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0161	Circuito do aquecedor da sonda lambda (banco 2, sensor 2)	O2 Sensor Heater Circuit Bank 2 Sensor 2	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0162	Circuito da sonda lambda (banco 2, sensor 3)	O2 Sensor Circuit Bank 2 Sensor 3	obdex,wal33d,python-obd	validado	
+P0163	Sonda lambda - tensão baixa no circuito (banco 2, sensor 3)	O2 Sensor Circuit Low Voltage Bank 2 Sensor 3	obdex,wal33d,python-obd	validado	
+P0164	Sonda lambda - tensão alta no circuito (banco 2, sensor 3)	O2 Sensor Circuit High Voltage Bank 2 Sensor 3	obdex,wal33d,python-obd	validado	
+P0165	Sonda lambda - resposta lenta (banco 2, sensor 3)	O2 Sensor Circuit Slow Response Bank 2 Sensor 3	obdex,wal33d,python-obd	validado	
+P0166	Sonda lambda - nenhuma atividade detectada (banco 2, sensor 3)	O2 Sensor Circuit No Activity Detected Bank 2 Sensor 3	obdex,wal33d,python-obd	validado	
+P0167	Circuito do aquecedor da sonda lambda (banco 2, sensor 3)	O2 Sensor Heater Circuit Bank 2 Sensor 3	obdex,wal33d,python-obd	validado	
+P0168	Temperatura do combustível muito alta	Fuel Temperature Too High	obdex,wal33d,python-obd	validado	
+P0169	Composição do combustível incorreta	Incorrect Fuel Composition	obdex,wal33d,python-obd	validado	
+P0170	Correção de combustível (fuel trim) (banco 1)	Fuel Trim Bank 1	obdex,wal33d,python-obd	validado	
+P0171	Sistema muito pobre (banco 1)	System Too Lean Bank 1	obdex,wal33d,python-obd	validado	
+P0172	Sistema muito rico (banco 1)	System Too Rich Bank 1	obdex,wal33d,python-obd	validado	
+P0173	Correção de combustível (fuel trim) (banco 2)	Fuel Trim Bank 2	obdex,wal33d,python-obd	validado	
+P0174	Sistema muito pobre (banco 2)	System Too Lean Bank 2	obdex,wal33d,python-obd	validado	
+P0175	Sistema muito rico (banco 2)	System Too Rich Bank 2	obdex,wal33d,python-obd	validado	
+P0180	Sensor de temperatura do combustível A - circuito	Fuel Temperature Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0181	Sensor de temperatura do combustível A - faixa/desempenho do circuito	Fuel Temperature Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0182	Sensor de temperatura do combustível A - sinal baixo no circuito	Fuel Temperature Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0183	Sensor de temperatura do combustível A - sinal alto no circuito	Fuel Temperature Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0184	Sensor de temperatura do combustível A - circuito intermitente	Fuel Temperature Sensor A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0185	Sensor de temperatura do combustível B - circuito	Fuel Temperature Sensor B Circuit	obdex,wal33d,python-obd	validado	
+P0186	Sensor de temperatura do combustível B - faixa/desempenho do circuito	Fuel Temperature Sensor B Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0187	Sensor de temperatura do combustível B - sinal baixo no circuito	Fuel Temperature Sensor B Circuit Low	obdex,wal33d,python-obd	validado	
+P0188	Sensor de temperatura do combustível B - sinal alto no circuito	Fuel Temperature Sensor B Circuit High	obdex,wal33d,python-obd	validado	
+P0189	Sensor de temperatura do combustível B - circuito intermitente	Fuel Temperature Sensor B Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0190	Sensor de pressão do tubo distribuidor de combustível (rail) A - circuito	Fuel Rail Pressure Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0191	Sensor de pressão do tubo distribuidor de combustível (rail) A - faixa/desempenho do circuito	Fuel Rail Pressure Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0192	Sensor de pressão do tubo distribuidor de combustível (rail) A - sinal baixo no circuito	Fuel Rail Pressure Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0193	Sensor de pressão do tubo distribuidor de combustível (rail) A - sinal alto no circuito	Fuel Rail Pressure Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0194	Sensor de pressão do tubo distribuidor de combustível (rail) A - circuito intermitente	Fuel Rail Pressure Sensor A Circuit Intermittent/Erratic	obdex,wal33d,python-obd	validado	
+P0195	Sensor de temperatura do óleo do motor - circuito	Engine Oil Temperature Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0196	Sensor de temperatura do óleo do motor - faixa/desempenho do circuito	Engine Oil Temperature Sensor A Range/Performance	obdex,wal33d,python-obd	validado	
+P0197	Sensor de temperatura do óleo do motor - sinal baixo no circuito	Engine Oil Temperature Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0198	Sensor de temperatura do óleo do motor - sinal alto no circuito	Engine Oil Temperature Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0199	Sensor de temperatura do óleo do motor - circuito intermitente	Engine Oil Temperature Sensor A Circuit Intermittent/Erratic	obdex,wal33d,python-obd	validado	
+P0200	Circuito dos bicos injetores/circuito aberto	Injector Circuit/Open	obdex,wal33d,python-obd	validado	
+P0201	Circuito do bico injetor/circuito aberto - cilindro 1	Cylinder 1 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0202	Circuito do bico injetor/circuito aberto - cilindro 2	Cylinder 2 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0203	Circuito do bico injetor/circuito aberto - cilindro 3	Cylinder 3 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0204	Circuito do bico injetor/circuito aberto - cilindro 4	Cylinder 4 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0205	Circuito do bico injetor/circuito aberto - cilindro 5	Cylinder 5 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0206	Circuito do bico injetor/circuito aberto - cilindro 6	Cylinder 6 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0207	Circuito do bico injetor/circuito aberto - cilindro 7	Cylinder 7 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0208	Circuito do bico injetor/circuito aberto - cilindro 8	Cylinder 8 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0209	Circuito do bico injetor/circuito aberto - cilindro 9	Cylinder 9 Injector A Circuit/Open	obdex,wal33d,python-obd	validado	
+P020A	Ponto de injeção do cilindro 1	Cylinder 1 Injection Timing	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P020B	Ponto de injeção do cilindro 2	Cylinder 2 Injection Timing	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P020C	Ponto de injeção do cilindro 3	Cylinder 3 Injection Timing	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P0210	Circuito do bico injetor/circuito aberto - cilindro 10	Cylinder 10 Injector A Circuit/Open	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0211	Circuito do bico injetor/circuito aberto - cilindro 11	Cylinder 11 Injector A Circuit/Open	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0212	Circuito do bico injetor/circuito aberto - cilindro 12	Cylinder 12 Injector A Circuit/Open	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0213	Injetor de partida a frio 1	Cold Start Injector 1	obdex,wal33d,python-obd	validado	
+P0214	Injetor de partida a frio 2	Cold Start Injector 2	obdex,wal33d,python-obd	validado	
+P0215	Solenoide de corte do motor	Engine Shutoff Solenoid	obdex,wal33d,python-obd	validado	
+P0216	Circuito de controle do ponto de injeção	Injector/Injection Timing Control Circuit	obdex,wal33d,python-obd	validado	
+P0217	Superaquecimento do líquido de arrefecimento do motor	Engine Coolant Over Temperature Condition	obdex,wal33d,python-obd	validado	
+P0218	Superaquecimento do fluido da transmissão	Transmission Fluid Temperature Sensor A Over Temperature Condition	obdex,wal33d,python-obd	validado	
+P0219	Rotação excessiva do motor	Engine Overspeed Condition	obdex,wal33d,python-obd	validado	
+P0220	Sensor/interruptor de posição da borboleta/pedal B - circuito	Throttle/Pedal Position Sensor/Switch B Circuit	obdex,wal33d,python-obd	validado	
+P0221	Sensor/interruptor de posição da borboleta/pedal B - faixa/desempenho do circuito	Throttle/Pedal Position Sensor/Switch B Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0222	Sensor/interruptor de posição da borboleta/pedal B - sinal baixo no circuito	Throttle/Pedal Position Sensor/Switch B Circuit Low	obdex,wal33d,python-obd	validado	
+P0223	Sensor/interruptor de posição da borboleta/pedal B - sinal alto no circuito	Throttle/Pedal Position Sensor/Switch B Circuit High	obdex,wal33d,python-obd	validado	
+P0224	Sensor/interruptor de posição da borboleta/pedal B - circuito intermitente	Throttle/Pedal Position Sensor/Switch B Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0225	Sensor/interruptor de posição da borboleta/pedal C - circuito	Throttle/Pedal Position Sensor/Switch C Circuit	obdex,wal33d,python-obd	validado	
+P0226	Sensor/interruptor de posição da borboleta/pedal C - faixa/desempenho do circuito	Throttle/Pedal Position Sensor/Switch C Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0227	Sensor/interruptor de posição da borboleta/pedal C - sinal baixo no circuito	Throttle/Pedal Position Sensor/Switch C Circuit Low	obdex,wal33d,python-obd	validado	
+P0228	Sensor/interruptor de posição da borboleta/pedal C - sinal alto no circuito	Throttle/Pedal Position Sensor/Switch C Circuit High	obdex,wal33d,python-obd	validado	
+P0229	Sensor/interruptor de posição da borboleta/pedal C - circuito intermitente	Throttle/Pedal Position Sensor/Switch C Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0230	Circuito primário da bomba de combustível	Fuel Pump Primary Circuit	obdex,wal33d,python-obd	validado	
+P0231	Circuito secundário da bomba de combustível - sinal baixo	Fuel Pump Secondary Circuit Low	obdex,wal33d,python-obd	validado	
+P0232	Circuito secundário da bomba de combustível - sinal alto	Fuel Pump Secondary Circuit High	obdex,wal33d,python-obd	validado	
+P0233	Circuito secundário da bomba de combustível - intermitente	Fuel Pump Secondary Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0234	Turbocompressor/supercompressor A - condição de sobrepressão	Turbocharger/Supercharger A Overboost Condition	obdex,wal33d,python-obd	validado	
+P0235	Sensor de pressão de sobrealimentação A do turbo/supercompressor - circuito	Turbocharger/Supercharger Boost Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0236	Sensor de pressão de sobrealimentação A do turbo/supercompressor - faixa/desempenho do circuito	Turbocharger/Supercharger Boost Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0237	Sensor de pressão de sobrealimentação A do turbo/supercompressor - sinal baixo no circuito	Turbocharger/Supercharger Boost Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0238	Sensor de pressão de sobrealimentação A do turbo/supercompressor - sinal alto no circuito	Turbocharger/Supercharger Boost Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0239	Sensor de pressão de sobrealimentação B do turbo/supercompressor - circuito	Turbocharger/Supercharger Boost Sensor B Circuit	obdex,wal33d,python-obd	validado	
+P023A	Bomba de arrefecimento do intercooler A - circuito de controle/circuito aberto	Charge Air Cooler Coolant Pump A Control Circuit/Open	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P023B	Bomba de arrefecimento do intercooler A - sinal baixo no circuito de controle	Charge Air Cooler Coolant Pump A Control Circuit Low	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P023C	Bomba de arrefecimento do intercooler A - sinal alto no circuito de controle	Charge Air Cooler Coolant Pump A Control Circuit High	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P0240	Sensor de pressão de sobrealimentação B do turbo/supercompressor - faixa/desempenho do circuito	Turbocharger/Supercharger Boost Sensor B Circuit Range/Performance	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0241	Sensor de pressão de sobrealimentação B do turbo/supercompressor - sinal baixo no circuito	Turbocharger/Supercharger Boost Sensor B Circuit Low	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0242	Sensor de pressão de sobrealimentação B do turbo/supercompressor - sinal alto no circuito	Turbocharger/Supercharger Boost Sensor B Circuit High	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0243	Solenoide da válvula wastegate A do turbo/supercompressor	Turbocharger/Supercharger Wastegate Actuator A	obdex,wal33d,python-obd	validado	
+P0244	Solenoide da válvula wastegate A do turbo/supercompressor - faixa/desempenho	Turbocharger/Supercharger Wastegate Actuator A Range/Performance	obdex,wal33d,python-obd	validado	
+P0245	Solenoide da válvula wastegate A do turbo/supercompressor - sinal baixo	Turbocharger/Supercharger Wastegate Actuator A Low	obdex,wal33d,python-obd	validado	
+P0246	Solenoide da válvula wastegate A do turbo/supercompressor - sinal alto	Turbocharger/Supercharger Wastegate Actuator A High	obdex,wal33d,python-obd	validado	
+P0261	Circuito do bico injetor do cilindro 1 - sinal baixo	Cylinder 1 Injector A Circuit Low	obdex,wal33d,python-obd	validado	
+P0262	Circuito do bico injetor do cilindro 1 - sinal alto	Cylinder 1 Injector A Circuit High	obdex,wal33d,python-obd	validado	
+P0263	Contribuição/balanceamento do cilindro 1	Cylinder 1 Contribution/Balance	obdex,wal33d,python-obd	validado	
+P0264	Circuito do bico injetor do cilindro 2 - sinal baixo	Cylinder 2 Injector A Circuit Low	obdex,wal33d,python-obd	validado	
+P0265	Circuito do bico injetor do cilindro 2 - sinal alto	Cylinder 2 Injector A Circuit High	obdex,wal33d,python-obd	validado	
+P0266	Contribuição/balanceamento do cilindro 2	Cylinder 2 Contribution/Balance	obdex,wal33d,python-obd	validado	
+P0267	Circuito do bico injetor do cilindro 3 - sinal baixo	Cylinder 3 Injector A Circuit Low	obdex,wal33d,python-obd	validado	
+P0268	Circuito do bico injetor do cilindro 3 - sinal alto	Cylinder 3 Injector A Circuit High	obdex,wal33d,python-obd	validado	
+P0269	Contribuição/balanceamento do cilindro 3	Cylinder 3 Contribution/Balance	obdex,wal33d,python-obd	validado	
+P026A	Eficiência do intercooler abaixo do limite	Charge Air Cooler Efficiency Below Threshold	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P026B	Ponto de injeção - desempenho	Injection Timing Performance	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P026C	Quantidade de combustível injetada A abaixo do esperado	Fuel Injection Quantity A Lower Than Expected	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P026D	Quantidade de combustível injetada A acima do esperado	Fuel Injection Quantity A Higher Than Expected	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P026E	Bomba de arrefecimento do intercooler A - desempenho	Charge Air Cooler Coolant Pump A Performance	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P026F	Válvula termostática - desempenho	Coolant Thermostat Performance	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P0270	Circuito do bico injetor do cilindro 4 - sinal baixo	Cylinder 4 Injector A Circuit Low	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0271	Circuito do bico injetor do cilindro 4 - sinal alto	Cylinder 4 Injector A Circuit High	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0272	Contribuição/balanceamento do cilindro 4	Cylinder 4 Contribution/Balance	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0273	Circuito do bico injetor do cilindro 5 - sinal baixo	Cylinder 5 Injector A Circuit Low	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0274	Circuito do bico injetor do cilindro 5 - sinal alto	Cylinder 5 Injector A Circuit High	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0275	Contribuição/balanceamento do cilindro 5	Cylinder 5 Contribution/Balance	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0276	Circuito do bico injetor do cilindro 6 - sinal baixo	Cylinder 6 Injector A Circuit Low	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0277	Circuito do bico injetor do cilindro 6 - sinal alto	Cylinder 6 Injector A Circuit High	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0278	Contribuição/balanceamento do cilindro 6	Cylinder 6 Contribution/Balance	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0279	Circuito do bico injetor do cilindro 7 - sinal baixo	Cylinder 7 Injector A Circuit Low	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0280	Circuito do bico injetor do cilindro 7 - sinal alto	Cylinder 7 Injector A Circuit High	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0281	Contribuição/balanceamento do cilindro 7	Cylinder 7 Contribution/Balance	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0282	Circuito do bico injetor do cilindro 8 - sinal baixo	Cylinder 8 Injector A Circuit Low	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0283	Circuito do bico injetor do cilindro 8 - sinal alto	Cylinder 8 Injector A Circuit High	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0284	Contribuição/balanceamento do cilindro 8	Cylinder 8 Contribution/Balance	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0299	Turbocompressor/supercompressor A - pressão de sobrealimentação insuficiente	Turbocharger/Supercharger A Underboost Condition	obdex,wal33d,python-obd	validado	
+P0300	Falha de ignição aleatória/em múltiplos cilindros detectada	Random/Multiple Cylinder Misfire Detected	obdex,wal33d,python-obd	validado	
+P0301	Falha de ignição detectada no cilindro 1	Cylinder 1 Misfire Detected	obdex,wal33d,python-obd	validado	
+P0302	Falha de ignição detectada no cilindro 2	Cylinder 2 Misfire Detected	obdex,wal33d,python-obd	validado	
+P0303	Falha de ignição detectada no cilindro 3	Cylinder 3 Misfire Detected	obdex,wal33d,python-obd	validado	
+P0304	Falha de ignição detectada no cilindro 4	Cylinder 4 Misfire Detected	obdex,wal33d,python-obd	validado	
+P0305	Falha de ignição detectada no cilindro 5	Cylinder 5 Misfire Detected	obdex,wal33d,python-obd	validado	
+P0306	Falha de ignição detectada no cilindro 6	Cylinder 6 Misfire Detected	obdex,wal33d,python-obd	validado	
+P0307	Falha de ignição detectada no cilindro 7	Cylinder 7 Misfire Detected	obdex,wal33d,python-obd	validado	
+P0308	Falha de ignição detectada no cilindro 8	Cylinder 8 Misfire Detected	obdex,wal33d,python-obd	validado	
+P0309	Falha de ignição detectada no cilindro 9	Cylinder 9 Misfire Detected	obdex,wal33d,python-obd	validado	
+P030A	Sinal de controle da ignição A - circuito/circuito aberto	Ignition A Control Signal Circuit/Open	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P030B	Sinal de controle da ignição A - sinal baixo no circuito	Ignition A Control Signal Circuit Low	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P030C	Sinal de controle da ignição A - sinal alto no circuito	Ignition A Control Signal Circuit High	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P0310	Falha de ignição detectada no cilindro 10	Cylinder 10 Misfire Detected	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0311	Falha de ignição detectada no cilindro 11	Cylinder 11 Misfire Detected	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0312	Falha de ignição detectada no cilindro 12	Cylinder 12 Misfire Detected	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0313	Falha de ignição detectada com nível baixo de combustível	Misfire Detected with Low Fuel	obdex,wal33d,python-obd	validado	
+P0314	Falha de ignição em um único cilindro (cilindro não especificado)	Single Cylinder Misfire (Cylinder Not Specified)	obdex,wal33d,python-obd	validado	
+P0315	Variação do sistema de posição do virabrequim não aprendida	Crankshaft Position System Variation Not Learned	obdex,wal33d,python-obd	validado	
+P0316	Falha de ignição detectada na partida (primeiras 1000 rotações)	Engine Misfire Detected on Startup (First 1000 Revolutions)	obdex,wal33d,python-obd	validado	
+P0320	Circuito de entrada de rotação do motor (ignição/distribuidor)	Ignition/Distributor Engine Speed Input Circuit	obdex,wal33d,python-obd	validado	
+P0321	Circuito de entrada de rotação do motor (ignição/distribuidor) - faixa/desempenho	Ignition/Distributor Engine Speed Input Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0322	Circuito de entrada de rotação do motor (ignição/distribuidor) - sem sinal	Ignition/Distributor Engine Speed Input Circuit No Signal	obdex,wal33d,python-obd	validado	
+P0323	Circuito de entrada de rotação do motor (ignição/distribuidor) - intermitente	Ignition/Distributor Engine Speed Input Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0324	Erro no sistema de controle de detonação	Knock/Combustion Vibration Control System Error	obdex,wal33d,python-obd	validado	
+P0325	Sensor de detonação 1 (banco 1 ou sensor único) - circuito	Knock/Combustion Vibration Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0326	Sensor de detonação 1 (banco 1 ou sensor único) - faixa/desempenho do circuito	Knock/Combustion Vibration Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0327	Sensor de detonação 1 (banco 1 ou sensor único) - sinal baixo no circuito	Knock/Combustion Vibration Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0328	Sensor de detonação 1 (banco 1 ou sensor único) - sinal alto no circuito	Knock/Combustion Vibration Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0329	Sensor de detonação 1 (banco 1 ou sensor único) - circuito intermitente	Knock/Combustion Vibration Sensor A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0330	Sensor de detonação 2 (banco 2) - circuito	Knock/Combustion Vibration Sensor B Circuit	obdex,wal33d,python-obd	validado	
+P0331	Sensor de detonação 2 (banco 2) - faixa/desempenho do circuito	Knock/Combustion Vibration Sensor B Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0332	Sensor de detonação 2 (banco 2) - sinal baixo no circuito	Knock/Combustion Vibration Sensor B Circuit Low	obdex,wal33d,python-obd	validado	
+P0333	Sensor de detonação 2 (banco 2) - sinal alto no circuito	Knock/Combustion Vibration Sensor B Circuit High	obdex,wal33d,python-obd	validado	
+P0334	Sensor de detonação 2 (banco 2) - circuito intermitente	Knock/Combustion Vibration Sensor B Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0335	Sensor de posição do virabrequim A - circuito	Crankshaft Position Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0336	Sensor de posição do virabrequim A - faixa/desempenho do circuito	Crankshaft Position Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0337	Sensor de posição do virabrequim A - sinal baixo no circuito	Crankshaft Position Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0338	Sensor de posição do virabrequim A - sinal alto no circuito	Crankshaft Position Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0339	Sensor de posição do virabrequim A - circuito intermitente	Crankshaft Position Sensor A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0340	Sensor de posição do comando de válvulas A (banco 1 ou sensor único) - circuito	Camshaft Position Sensor A Circuit Bank 1 or Single Sensor	obdex,wal33d,python-obd	validado	
+P0341	Sensor de posição do comando de válvulas A (banco 1 ou sensor único) - faixa/desempenho do circuito	Camshaft Position Sensor A Circuit Range/Performance Bank 1 or Single Sensor	obdex,wal33d,python-obd	validado	
+P0342	Sensor de posição do comando de válvulas A (banco 1 ou sensor único) - sinal baixo no circuito	Camshaft Position Sensor A Circuit Low Bank 1 or Single Sensor	obdex,wal33d,python-obd	validado	
+P0343	Sensor de posição do comando de válvulas A (banco 1 ou sensor único) - sinal alto no circuito	Camshaft Position Sensor A Circuit High Bank 1 or Single Sensor	obdex,wal33d,python-obd	validado	
+P0344	Sensor de posição do comando de válvulas A (banco 1 ou sensor único) - circuito intermitente	Camshaft Position Sensor A Circuit Intermittent Bank 1 or Single Sensor	obdex,wal33d,python-obd	validado	
+P0345	Sensor de posição do comando de válvulas A (banco 2) - circuito	Camshaft Position Sensor A Circuit Bank 2	obdex,wal33d,python-obd	validado	
+P0346	Sensor de posição do comando de válvulas A (banco 2) - faixa/desempenho do circuito	Camshaft Position Sensor A Circuit Range/Performance Bank 2	obdex,wal33d,python-obd	validado	
+P0347	Sensor de posição do comando de válvulas A (banco 2) - sinal baixo no circuito	Camshaft Position Sensor A Circuit Low Bank 2	obdex,wal33d,python-obd	validado	
+P0348	Sensor de posição do comando de válvulas A (banco 2) - sinal alto no circuito	Camshaft Position Sensor A Circuit High Bank 2	obdex,wal33d,python-obd	validado	
+P0349	Sensor de posição do comando de válvulas A (banco 2) - circuito intermitente	Camshaft Position Sensor A Circuit Intermittent Bank 2	obdex,wal33d,python-obd	validado	
+P0350	Circuito primário/secundário das bobinas de ignição/circuito aberto	Ignition Coil Primary/Secondary Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0351	Bobina de ignição A - circuito de controle do primário/circuito aberto	Ignition Coil A Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0352	Bobina de ignição B - circuito de controle do primário/circuito aberto	Ignition Coil B Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0353	Bobina de ignição C - circuito de controle do primário/circuito aberto	Ignition Coil C Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0354	Bobina de ignição D - circuito de controle do primário/circuito aberto	Ignition Coil D Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0355	Bobina de ignição E - circuito de controle do primário/circuito aberto	Ignition Coil E Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0356	Bobina de ignição F - circuito de controle do primário/circuito aberto	Ignition Coil F Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0357	Bobina de ignição G - circuito de controle do primário/circuito aberto	Ignition Coil G Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0358	Bobina de ignição H - circuito de controle do primário/circuito aberto	Ignition Coil H Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0359	Bobina de ignição I - circuito de controle do primário/circuito aberto	Ignition Coil I Primary Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P035A	Sinal de controle da ignição E - circuito/circuito aberto	Ignition E Control Signal Circuit/Open	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P035B	Sinal de controle da ignição E - sinal baixo no circuito	Ignition E Control Signal Circuit Low	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P035C	Sinal de controle da ignição E - sinal alto no circuito	Ignition E Control Signal Circuit High	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P0360	Bobina de ignição J - circuito de controle do primário/circuito aberto	Ignition Coil J Primary Control Circuit/Open	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0361	Bobina de ignição K - circuito de controle do primário/circuito aberto	Ignition Coil K Primary Control Circuit/Open	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0362	Bobina de ignição L - circuito de controle do primário/circuito aberto	Ignition Coil L Primary Control Circuit/Open	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0365	Sensor de posição do comando de válvulas B (banco 1) - circuito	Camshaft Position Sensor B Circuit Bank 1	obdex,wal33d,python-obd	validado	
+P0366	Sensor de posição do comando de válvulas B (banco 1) - faixa/desempenho do circuito	Camshaft Position Sensor B Circuit Range/Performance Bank 1	obdex,wal33d,python-obd	validado	
+P0367	Sensor de posição do comando de válvulas B (banco 1) - sinal baixo no circuito	Camshaft Position Sensor B Circuit Low Bank 1	obdex,wal33d,python-obd	validado	
+P0368	Sensor de posição do comando de válvulas B (banco 1) - sinal alto no circuito	Camshaft Position Sensor B Circuit High Bank 1	obdex,wal33d,python-obd	validado	
+P0369	Sensor de posição do comando de válvulas B (banco 1) - circuito intermitente	Camshaft Position Sensor B Circuit Intermittent Bank 1	obdex,wal33d,python-obd	validado	
+P0380	Circuito da vela aquecedora/aquecedor A	Glow Plug/Heater Circuit A	obdex,wal33d,python-obd	validado	
+P0381	Circuito de controle da lâmpada indicadora da vela aquecedora/circuito aberto	Glow Plug/Heater Indicator Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0385	Sensor de posição do virabrequim B - circuito	Crankshaft Position Sensor B Circuit	obdex,wal33d,python-obd	validado	
+P0386	Sensor de posição do virabrequim B - faixa/desempenho do circuito	Crankshaft Position Sensor B Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0387	Sensor de posição do virabrequim B - sinal baixo no circuito	Crankshaft Position Sensor B Circuit Low	obdex,wal33d,python-obd	validado	
+P0388	Sensor de posição do virabrequim B - sinal alto no circuito	Crankshaft Position Sensor B Circuit High	obdex,wal33d,python-obd	validado	
+P0389	Sensor de posição do virabrequim B - circuito intermitente	Crankshaft Position Sensor B Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0390	Sensor de posição do comando de válvulas B (banco 2) - circuito	Camshaft Position Sensor B Circuit Bank 2	obdex,wal33d,python-obd	validado	
+P0391	Sensor de posição do comando de válvulas B (banco 2) - faixa/desempenho do circuito	Camshaft Position Sensor B Circuit Range/Performance Bank 2	obdex,wal33d,python-obd	validado	
+P0392	Sensor de posição do comando de válvulas B (banco 2) - sinal baixo no circuito	Camshaft Position Sensor B Circuit Low Bank 2	obdex,wal33d,python-obd	validado	
+P0393	Sensor de posição do comando de válvulas B (banco 2) - sinal alto no circuito	Camshaft Position Sensor B Circuit High Bank 2	obdex,wal33d,python-obd	validado	
+P0394	Sensor de posição do comando de válvulas B (banco 2) - circuito intermitente	Camshaft Position Sensor B Circuit Intermittent Bank 2	obdex,wal33d,python-obd	validado	
+P0400	Recirculação dos gases de escape (EGR) - fluxo	EGR A Flow	obdex,wal33d,python-obd	validado	
+P0401	Recirculação dos gases de escape (EGR) - fluxo insuficiente detectado	EGR A Flow Insufficient Detected	obdex,wal33d,python-obd	validado	
+P0402	Recirculação dos gases de escape (EGR) - fluxo excessivo detectado	EGR A Flow Excessive Detected	obdex,wal33d,python-obd	validado	
+P0403	Recirculação dos gases de escape (EGR) A - circuito de controle/circuito aberto	EGR A Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0404	Recirculação dos gases de escape (EGR) - faixa/desempenho do circuito de controle	EGR A Control Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0405	Recirculação dos gases de escape (EGR) - sensor A - sinal baixo no circuito	EGR Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0406	Recirculação dos gases de escape (EGR) - sensor A - sinal alto no circuito	EGR Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0407	Recirculação dos gases de escape (EGR) - sensor B - sinal baixo no circuito	EGR Sensor B Circuit Low	obdex,wal33d,python-obd	validado	
+P0408	Recirculação dos gases de escape (EGR) - sensor B - sinal alto no circuito	EGR Sensor B Circuit High	obdex,wal33d,python-obd	validado	
+P0409	Recirculação dos gases de escape (EGR) - circuito do sensor A	EGR Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0410	Sistema de injeção de ar secundário	AIR System A	obdex,wal33d,python-obd	validado	
+P0411	Sistema de injeção de ar secundário - fluxo incorreto detectado	AIR System A Incorrect Flow Detected	obdex,wal33d,python-obd	validado	
+P0412	Sistema de injeção de ar secundário - circuito da válvula de comutação A	AIR System Switching Valve A Circuit	obdex,wal33d,python-obd	validado	
+P0413	Sistema de injeção de ar secundário - circuito da válvula de comutação A aberto	AIR System Switching Valve A Circuit Open	obdex,wal33d,python-obd	validado	
+P0414	Sistema de injeção de ar secundário - circuito da válvula de comutação A em curto	AIR System Switching Valve A Circuit Shorted	obdex,wal33d,python-obd	validado	
+P0415	Sistema de injeção de ar secundário - circuito da válvula de comutação B	AIR System Switching Valve B Circuit	obdex,wal33d,python-obd	validado	
+P0416	Sistema de injeção de ar secundário - circuito da válvula de comutação B aberto	AIR System Switching Valve B Circuit Open	obdex,wal33d,python-obd	validado	
+P0417	Sistema de injeção de ar secundário - circuito da válvula de comutação B em curto	AIR System Switching Valve B Circuit Shorted	obdex,wal33d,python-obd	validado	
+P0418	Sistema de injeção de ar secundário - circuito de controle A (relé)	AIR System Control A Circuit	obdex,wal33d,python-obd	validado	
+P0419	Sistema de injeção de ar secundário - circuito de controle B (relé)	AIR System Control B Circuit	obdex,wal33d,python-obd	validado	
+P0420	Eficiência do catalisador abaixo do limite (banco 1)	Catalyst System Efficiency Below Threshold Bank 1	obdex,wal33d,python-obd	validado	
+P0421	Eficiência do catalisador 1 abaixo do limite (banco 1)	Catalyst 1 Efficiency Below Threshold Bank 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0422	Eficiência do catalisador 2 abaixo do limite (banco 1)	Catalyst 2 Efficiency Below Threshold Bank 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0423	Eficiência do catalisador aquecido abaixo do limite (banco 1)	Heated Catalyst Efficiency Below Threshold Bank 1	obdex,wal33d,python-obd	validado	
+P0424	Temperatura do catalisador aquecido abaixo do limite (banco 1)	Heated Catalyst Temperature Below Threshold Bank 1	obdex,wal33d,python-obd	validado	
+P0425	Sensor de temperatura do catalisador - circuito (banco 1, sensor 1)	Catalyst Temperature Sensor Circuit Bank 1 Sensor 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0426	Sensor de temperatura do catalisador - faixa/desempenho do circuito (banco 1, sensor 1)	Catalyst Temperature Sensor Circuit Range/Performance Bank 1 Sensor 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0427	Sensor de temperatura do catalisador - sinal baixo no circuito (banco 1, sensor 1)	Catalyst Temperature Sensor Circuit Low Bank 1 Sensor 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0428	Sensor de temperatura do catalisador - sinal alto no circuito (banco 1, sensor 1)	Catalyst Temperature Sensor Circuit High Bank 1 Sensor 1	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0430	Eficiência do catalisador abaixo do limite (banco 2)	Catalyst System Efficiency Below Threshold Bank 2	obdex,wal33d,python-obd	validado	
+P0431	Eficiência do catalisador 1 abaixo do limite (banco 2)	Catalyst 1 Efficiency Below Threshold Bank 2	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0432	Eficiência do catalisador 2 abaixo do limite (banco 2)	Catalyst 2 Efficiency Below Threshold Bank 2	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0433	Eficiência do catalisador aquecido abaixo do limite (banco 2)	Heated Catalyst Efficiency Below Threshold Bank 2	obdex,wal33d,python-obd	validado	
+P0434	Temperatura do catalisador aquecido abaixo do limite (banco 2)	Heated Catalyst Temperature Below Threshold Bank 2	obdex,wal33d,python-obd	validado	
+P0440	Sistema de controle de emissões evaporativas (EVAP)	EVAP System	obdex,wal33d,python-obd	validado	
+P0441	Sistema de controle de emissões evaporativas (EVAP) - fluxo de purga incorreto	EVAP System Incorrect Purge Flow	obdex,wal33d,python-obd	validado	
+P0442	Sistema de controle de emissões evaporativas (EVAP) - vazamento detectado (vazamento pequeno)	EVAP System Leak Detected (small leak)	obdex,wal33d,python-obd	validado	
+P0443	Sistema de controle de emissões evaporativas (EVAP) - circuito da válvula de purga do cânister	EVAP System Purge Control Valve A Circuit	obdex,wal33d,python-obd	validado	
+P0444	Sistema de controle de emissões evaporativas (EVAP) - circuito da válvula de purga do cânister aberto	EVAP System Purge Control Valve A Circuit Open	obdex,wal33d,python-obd	validado	
+P0445	Sistema de controle de emissões evaporativas (EVAP) - circuito da válvula de purga do cânister em curto	EVAP System Purge Control Valve A Circuit Shorted	obdex,wal33d,python-obd	validado	
+P0446	Sistema de controle de emissões evaporativas (EVAP) - circuito de controle do respiro (ventilação)	EVAP System Vent Control Circuit	obdex,wal33d,python-obd	validado	
+P0447	Sistema de controle de emissões evaporativas (EVAP) - circuito de controle do respiro aberto	EVAP System Vent Control Circuit Open	obdex,wal33d,python-obd	validado	
+P0448	Sistema de controle de emissões evaporativas (EVAP) - circuito de controle do respiro em curto	EVAP System Vent Control Circuit Shorted	obdex,wal33d,python-obd	validado	
+P0449	Sistema de controle de emissões evaporativas (EVAP) - circuito de controle da válvula do respiro/circuito aberto	EVAP System Vent Valve Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0450	Sistema de controle de emissões evaporativas (EVAP) - sensor/interruptor de pressão	EVAP System Pressure Sensor/Switch A Circuit	obdex,wal33d,python-obd	validado	
+P0451	Sistema de controle de emissões evaporativas (EVAP) - sensor/interruptor de pressão - faixa/desempenho	EVAP System Pressure Sensor/Switch A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0452	Sistema de controle de emissões evaporativas (EVAP) - sensor/interruptor de pressão - sinal baixo	EVAP System Pressure Sensor/Switch A Circuit Low	obdex,wal33d,python-obd	validado	
+P0453	Sistema de controle de emissões evaporativas (EVAP) - sensor/interruptor de pressão - sinal alto	EVAP System Pressure Sensor/Switch A Circuit High	obdex,wal33d,python-obd	validado	
+P0454	Sistema de controle de emissões evaporativas (EVAP) - sensor/interruptor de pressão - intermitente	EVAP System Pressure Sensor/Switch A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0455	Sistema de controle de emissões evaporativas (EVAP) - vazamento detectado (vazamento grande)	EVAP System Leak Detected - Large Leak	obdex,wal33d,python-obd	validado	
+P0456	Sistema de controle de emissões evaporativas (EVAP) - vazamento detectado (vazamento muito pequeno)	EVAP System Leak Detected (very small leak)	obdex,wal33d,python-obd	validado	
+P0457	Sistema de controle de emissões evaporativas (EVAP) - vazamento detectado (tampa do tanque solta/ausente)	EVAP System Leak Detected (fuel cap loose/off)	obdex,wal33d,python-obd	validado	
+P0460	Sensor de nível de combustível A - circuito	Fuel Level Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0461	Sensor de nível de combustível A - faixa/desempenho do circuito	Fuel Level Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0462	Sensor de nível de combustível A - sinal baixo no circuito	Fuel Level Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0463	Sensor de nível de combustível A - sinal alto no circuito	Fuel Level Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0464	Sensor de nível de combustível A - circuito intermitente	Fuel Level Sensor A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0480	Circuito de controle do eletroventilador 1	Fan 1 Control Circuit	obdex,wal33d,python-obd	validado	
+P0481	Circuito de controle do eletroventilador 2	Fan 2 Control Circuit	obdex,wal33d,python-obd	validado	
+P0482	Circuito de controle do eletroventilador 3	Fan 3 Control Circuit	obdex,wal33d,python-obd	validado	
+P0483	Verificação de plausibilidade do eletroventilador	Fan Rationality Check	obdex,wal33d,python-obd	validado	
+P0484	Sobrecorrente no circuito do eletroventilador	Fan Circuit Current High	obdex,wal33d,python-obd	validado	
+P0485	Circuito de alimentação/massa do eletroventilador	Fan Power/Ground Circuit	obdex,wal33d,python-obd	validado	
+P0489	Recirculação dos gases de escape (EGR) A - sinal baixo no circuito de controle	EGR A Control Circuit Low	obdex,wal33d,python-obd	validado	
+P0490	Recirculação dos gases de escape (EGR) A - sinal alto no circuito de controle	EGR A Control Circuit High	obdex,wal33d,python-obd	validado	
+P0491	Sistema de injeção de ar secundário - fluxo insuficiente (banco 1)	AIR System Insufficient Flow Bank 1	obdex,wal33d,python-obd	validado	
+P0492	Sistema de injeção de ar secundário - fluxo insuficiente (banco 2)	AIR System Insufficient Flow Bank 2	obdex,wal33d,python-obd	validado	
+P0496	Sistema de controle de emissões evaporativas (EVAP) - fluxo de purga alto	EVAP System High Purge Flow	obdex,wal33d,python-obd	validado	
+P0497	Sistema de controle de emissões evaporativas (EVAP) - fluxo de purga baixo	EVAP System Low Purge Flow	obdex,wal33d,python-obd	validado	
+P0498	Sistema de controle de emissões evaporativas (EVAP) - circuito de controle do respiro - sinal baixo	EVAP System Vent Valve Control Circuit Low	obdex,wal33d,python-obd	validado	
+P0499	Sistema de controle de emissões evaporativas (EVAP) - circuito de controle do respiro - sinal alto	EVAP System Vent Valve Control Circuit High	obdex,wal33d,python-obd	validado	
+P0500	Sensor de velocidade do veículo (VSS) A	Vehicle Speed Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0501	Sensor de velocidade do veículo (VSS) A - faixa/desempenho	Vehicle Speed Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0502	Sensor de velocidade do veículo (VSS) A - sinal baixo no circuito	Vehicle Speed Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0503	Sensor de velocidade do veículo (VSS) A - sinal intermitente/irregular/alto	Vehicle Speed Sensor A Circuit Intermittent/Erratic/High	obdex,wal33d,python-obd	validado	
+P0504	Correlação entre interruptores do freio A e B	Brake Switch A/B Correlation	obdex,wal33d,python-obd	validado	
+P0505	Sistema de controle de marcha lenta	Idle Control System	obdex,wal33d,python-obd	validado	
+P0506	Sistema de controle de marcha lenta - rotação abaixo do esperado	Idle Control System RPM - Lower Than Expected	obdex,wal33d,python-obd	validado	
+P0507	Sistema de controle de marcha lenta - rotação acima do esperado	Idle Control System RPM - Higher Than Expected	obdex,wal33d,python-obd	validado	
+P0508	Sistema de controle de ar da marcha lenta - sinal baixo no circuito	Idle Air Control System Circuit Low	obdex,wal33d,python-obd	validado	
+P0509	Sistema de controle de ar da marcha lenta - sinal alto no circuito	Idle Air Control System Circuit High	obdex,wal33d,python-obd	validado	
+P0510	Interruptor de posição de borboleta fechada	Closed Throttle Position Switch	obdex,wal33d,python-obd	validado	
+P0511	Circuito de controle de ar da marcha lenta	Idle Air Control Circuit	obdex,wal33d,python-obd	validado	
+P0512	Circuito de solicitação de partida	Starter Request Circuit	obdex,wal33d,python-obd	validado	
+P0513	Chave do imobilizador inválida	Incorrect Immobilizer Key	obdex,wal33d,python-obd	validado	
+P0515	Sensor de temperatura da bateria - circuito	Battery Temperature Sensor Circuit	obdex,wal33d,python-obd	validado	
+P0516	Sensor de temperatura da bateria - sinal baixo no circuito	Battery Temperature Sensor Circuit Low	obdex,wal33d,python-obd	validado	
+P0517	Sensor de temperatura da bateria - sinal alto no circuito	Battery Temperature Sensor Circuit High	obdex,wal33d,python-obd	validado	
+P0520	Sensor/interruptor de pressão do óleo do motor - circuito	Engine Oil Pressure Sensor/Switch A Circuit	obdex,wal33d,python-obd	validado	
+P0521	Sensor/interruptor de pressão do óleo do motor - faixa/desempenho do circuito	Engine Oil Pressure Sensor/Switch A Range/Performance	obdex,wal33d,python-obd	validado	
+P0522	Sensor/interruptor de pressão do óleo do motor - sinal baixo no circuito	Engine Oil Pressure Sensor/Switch A Low	obdex,wal33d,python-obd	validado	
+P0523	Sensor/interruptor de pressão do óleo do motor - sinal alto no circuito	Engine Oil Pressure Sensor/Switch A High	obdex,wal33d,python-obd	validado	
+P0524	Pressão do óleo do motor muito baixa	Engine Oil Pressure Too Low	obdex,wal33d,python-obd	validado	
+P0530	Sensor de pressão do gás refrigerante do ar-condicionado A - circuito	A/C Refrigerant Pressure Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0531	Sensor de pressão do gás refrigerante do ar-condicionado A - faixa/desempenho do circuito	A/C Refrigerant Pressure Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0532	Sensor de pressão do gás refrigerante do ar-condicionado A - sinal baixo no circuito	A/C Refrigerant Pressure Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0533	Sensor de pressão do gás refrigerante do ar-condicionado A - sinal alto no circuito	A/C Refrigerant Pressure Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0534	Perda de carga de gás refrigerante do ar-condicionado	A/C Refrigerant Charge Loss	obdex,wal33d,python-obd	validado	
+P0540	Circuito do aquecedor do ar de admissão A	Intake Air Heater A Circuit	obdex,wal33d,python-obd	validado	
+P0550	Sensor/interruptor de pressão da direção hidráulica - circuito	Power Steering Pressure Sensor/Switch Circuit	obdex,wal33d,python-obd	validado	
+P0551	Sensor/interruptor de pressão da direção hidráulica - faixa/desempenho do circuito	Power Steering Pressure Sensor/Switch Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0552	Sensor/interruptor de pressão da direção hidráulica - sinal baixo no circuito	Power Steering Pressure Sensor/Switch Circuit Low	obdex,wal33d,python-obd	validado	
+P0553	Sensor/interruptor de pressão da direção hidráulica - sinal alto no circuito	Power Steering Pressure Sensor/Switch Circuit High	obdex,wal33d,python-obd	validado	
+P0554	Sensor/interruptor de pressão da direção hidráulica - circuito intermitente	Power Steering Pressure Sensor/Switch Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0560	Tensão do sistema	System Voltage	obdex,wal33d,python-obd	validado	
+P0561	Tensão do sistema instável	System Voltage Unstable	obdex,wal33d,python-obd	validado	
+P0562	Tensão do sistema baixa	System Voltage Low	obdex,wal33d,python-obd	validado	
+P0563	Tensão do sistema alta	System Voltage High	obdex,wal33d,python-obd	validado	
+P0564	Piloto automático (controle de velocidade de cruzeiro) - circuito de entrada multifunção A	Cruise Control Multi-Function Input A Circuit	obdex,wal33d,python-obd	validado	
+P0565	Piloto automático (controle de velocidade de cruzeiro) - sinal de ligar (ON)	Cruise Control On Signal	obdex,wal33d,python-obd	validado	
+P0566	Piloto automático (controle de velocidade de cruzeiro) - sinal de desligar (OFF)	Cruise Control Off Signal	obdex,wal33d,python-obd	validado	
+P0567	Piloto automático (controle de velocidade de cruzeiro) - sinal de retomar (RESUME)	Cruise Control Resume Signal	obdex,wal33d,python-obd	validado	
+P0568	Piloto automático (controle de velocidade de cruzeiro) - sinal de definir (SET)	Cruise Control Set Signal	obdex,wal33d,python-obd	validado	
+P0569	Piloto automático (controle de velocidade de cruzeiro) - sinal de desacelerar (COAST)	Cruise Control Coast Signal	obdex,wal33d,python-obd	validado	
+P0570	Piloto automático (controle de velocidade de cruzeiro) - sinal de acelerar (ACCEL)	Cruise Control Accelerate Signal	obdex,wal33d,python-obd	validado	
+P0571	Circuito do interruptor do freio A	Brake Switch A Circuit	obdex,wal33d,python-obd	validado	
+P0572	Circuito do interruptor do freio A - sinal baixo	Brake Switch A Circuit Low	obdex,wal33d,python-obd	validado	
+P0573	Circuito do interruptor do freio A - sinal alto	Brake Switch A Circuit High	obdex,wal33d,python-obd	validado	
+P0575	Piloto automático (controle de velocidade de cruzeiro) - circuito de entrada	Cruise Control Input Circuit	obdex,wal33d,python-obd	validado	
+P0600	Link de comunicação serial	Serial Communication Link	obdex,wal33d,python-obd	validado	
+P0601	Módulo de controle - erro de checksum da memória interna	Internal Control Module Memory Checksum Error	obdex,wal33d,python-obd	validado	
+P0602	Módulo de controle - erro de programação	Control Module Programming Error	obdex,wal33d,python-obd	validado	
+P0603	Módulo de controle - erro da memória KAM (Keep Alive Memory) interna	Internal Control Module Keep Alive Memory (KAM) Error	obdex,wal33d,python-obd	validado	
+P0604	Módulo de controle - erro da memória RAM interna	Internal Control Module Random Access Memory (RAM) Error	obdex,wal33d,python-obd	validado	
+P0605	Módulo de controle - erro da memória ROM interna	Internal Control Module Read Only Memory (ROM) Error	obdex,wal33d,python-obd	validado	
+P0606	Processador do módulo de controle	Control Module Processor	obdex,wal33d,python-obd	validado	
+P0607	Desempenho do módulo de controle	Control Module Performance	obdex,wal33d,python-obd	validado	
+P0608	Módulo de controle - saída A do sinal de velocidade do veículo (VSS)	Control Module VSS Output A	obdex,wal33d,python-obd	validado	
+P0609	Módulo de controle - saída B do sinal de velocidade do veículo (VSS)	Control Module VSS Output B	obdex,wal33d,python-obd	validado	
+P0610	Módulo de controle - erro nas opções do veículo	Control Module Vehicle Options Error	obdex,wal33d,python-obd	validado	
+P0620	Circuito de controle do alternador	Generator Control Circuit	obdex,wal33d,python-obd	validado	
+P0621	Circuito de controle da lâmpada do alternador (terminal L)	Generator Lamp/L Terminal Circuit	obdex,wal33d,python-obd	validado	
+P0622	Circuito de controle do campo do alternador (terminal F)	Generator Field/F Terminal Circuit	obdex,wal33d,python-obd	validado	
+P0627	Circuito de controle da bomba de combustível A/circuito aberto	Fuel Pump A Control Circuit/Open	obdex,wal33d,python-obd	validado	
+P0628	Circuito de controle da bomba de combustível A - sinal baixo	Fuel Pump A Control Circuit Low	obdex,wal33d,python-obd	validado	
+P0629	Circuito de controle da bomba de combustível A - sinal alto	Fuel Pump A Control Circuit High	obdex,wal33d,python-obd	validado	
+P0630	VIN não programado ou incompatível - ECM/PCM	VIN Not Programmed or Incompatible ECM/PCM	obdex,wal33d,python-obd	validado	
+P0641	Circuito de tensão de referência dos sensores A/circuito aberto	Sensor Reference Voltage A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0642	Circuito de tensão de referência dos sensores A - sinal baixo	Sensor Reference Voltage A Circuit Low	obdex,wal33d,python-obd	validado	
+P0643	Circuito de tensão de referência dos sensores A - sinal alto	Sensor Reference Voltage A Circuit High	obdex,wal33d,python-obd	validado	
+P0645	Circuito de controle do relé da embreagem do compressor do ar-condicionado	A/C Clutch Relay Control Circuit	obdex,wal33d,python-obd	validado	
+P0646	Circuito de controle do relé da embreagem do compressor do ar-condicionado - sinal baixo	A/C Clutch Relay Control Circuit Low	obdex,wal33d,python-obd	validado	
+P0647	Circuito de controle do relé da embreagem do compressor do ar-condicionado - sinal alto	A/C Clutch Relay Control Circuit High	obdex,wal33d,python-obd	validado	
+P0650	Circuito de controle da lâmpada indicadora de anomalia (MIL/luz de injeção)/circuito aberto	MIL Control Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0651	Circuito de tensão de referência dos sensores B/circuito aberto	Sensor Reference Voltage B Circuit/Open	obdex,wal33d,python-obd	validado	
+P0652	Circuito de tensão de referência dos sensores B - sinal baixo	Sensor Reference Voltage B Circuit Low	obdex,wal33d,python-obd	validado	
+P0653	Circuito de tensão de referência dos sensores B - sinal alto	Sensor Reference Voltage B Circuit High	obdex,wal33d,python-obd	validado	
+P0654	Circuito de saída do sinal de rotação do motor/circuito aberto	Engine RPM Output Circuit/Open	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P0655	Circuito de controle da lâmpada de motor superaquecido	Engine Hot Lamp Output Control Circuit	obdex,wal33d,python-obd	validado	
+P0656	Circuito de saída do sinal de nível de combustível	Fuel Level Output Circuit	obdex,wal33d,python-obd	validado	
+P0657	Circuito de tensão de alimentação dos atuadores A/circuito aberto	Actuator Supply Voltage A Circuit/Open	obdex,wal33d,python-obd	validado	
+P0658	Circuito de tensão de alimentação dos atuadores A - sinal baixo	Actuator Supply Voltage A Circuit Low	obdex,wal33d,python-obd	validado	
+P0659	Circuito de tensão de alimentação dos atuadores A - sinal alto	Actuator Supply Voltage A Circuit High	obdex,wal33d,python-obd	validado	
+P0660	Circuito de controle da válvula de sintonia do coletor de admissão/circuito aberto (banco 1)	Intake Manifold Tuning Valve Control Circuit/Open Bank 1	obdex,wal33d,python-obd	validado	
+P0661	Circuito de controle da válvula de sintonia do coletor de admissão - sinal baixo (banco 1)	Intake Manifold Tuning Valve Control Circuit Low Bank 1	obdex,wal33d,python-obd	validado	
+P0662	Circuito de controle da válvula de sintonia do coletor de admissão - sinal alto (banco 1)	Intake Manifold Tuning Valve Control Circuit High Bank 1	obdex,wal33d,python-obd	validado	
+P0685	Circuito de controle do relé de alimentação do ECM/PCM/circuito aberto	ECM/PCM Power Relay Control Circuit/Open	obdex,wal33d,python-obd	validado	
+P0686	Circuito de controle do relé de alimentação do ECM/PCM - sinal baixo	ECM/PCM Power Relay Control Circuit Low	obdex,wal33d,python-obd	validado	
+P0687	Circuito de controle do relé de alimentação do ECM/PCM - sinal alto	ECM/PCM Power Relay Control Circuit High	obdex,wal33d,python-obd	validado	
+P0688	Circuito de monitoramento do relé de alimentação do ECM/PCM/circuito aberto	ECM/PCM Power Relay Sense Circuit/Open	obdex,wal33d,python-obd	validado	
+P0689	Circuito de monitoramento do relé de alimentação do ECM/PCM - sinal baixo	ECM/PCM Power Relay Sense Circuit Low	obdex,wal33d,python-obd	validado	
+P0690	Circuito de monitoramento do relé de alimentação do ECM/PCM - sinal alto	ECM/PCM Power Relay Sense Circuit High	obdex,wal33d,python-obd	validado	
+P0691	Circuito de controle do eletroventilador 1 - sinal baixo	Fan 1 Control Circuit Low	obdex,wal33d,python-obd	validado	
+P0692	Circuito de controle do eletroventilador 1 - sinal alto	Fan 1 Control Circuit High	obdex,wal33d,python-obd	validado	
+P0693	Circuito de controle do eletroventilador 2 - sinal baixo	Fan 2 Control Circuit Low	obdex,wal33d,python-obd	validado	
+P0694	Circuito de controle do eletroventilador 2 - sinal alto	Fan 2 Control Circuit High	obdex,wal33d,python-obd	validado	
+P0697	Circuito de tensão de referência dos sensores C/circuito aberto	Sensor Reference Voltage C Circuit/Open	obdex,wal33d,python-obd	validado	
+P0698	Circuito de tensão de referência dos sensores C - sinal baixo	Sensor Reference Voltage C Circuit Low	obdex,wal33d,python-obd	validado	
+P0699	Circuito de tensão de referência dos sensores C - sinal alto	Sensor Reference Voltage C Circuit High	obdex,wal33d,python-obd	validado	
+P0700	Sistema de controle da transmissão (solicitação de acendimento da MIL)	Transmission Control System (MIL Request)	obdex,wal33d,python-obd	validado	
+P0701	Sistema de controle da transmissão - faixa/desempenho	Transmission Control System Range/Performance	obdex,wal33d,python-obd	validado	
+P0702	Sistema de controle da transmissão - falha elétrica	Transmission Control System Electrical	obdex,wal33d,python-obd	validado	
+P0703	Circuito de entrada do interruptor do freio B	Brake Switch B Circuit	obdex,wal33d,python-obd	validado	
+P0704	Circuito de entrada do interruptor da embreagem	Clutch Switch Input Circuit	obdex,wal33d,python-obd	validado	
+P0705	Sensor de posição da alavanca seletora da transmissão A (PRNDL) - circuito	Transmission Range Sensor A Circuit (PRNDL Input)	obdex,wal33d,python-obd	validado	
+P0706	Sensor de posição da alavanca seletora da transmissão A (PRNDL) - faixa/desempenho do circuito	Transmission Range Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0707	Sensor de posição da alavanca seletora da transmissão A (PRNDL) - sinal baixo no circuito	Transmission Range Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0708	Sensor de posição da alavanca seletora da transmissão A (PRNDL) - sinal alto no circuito	Transmission Range Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0709	Sensor de posição da alavanca seletora da transmissão A (PRNDL) - circuito intermitente	Transmission Range Sensor A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0710	Sensor de temperatura do fluido da transmissão A - circuito	Transmission Fluid Temperature Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0711	Sensor de temperatura do fluido da transmissão A - faixa/desempenho do circuito	Transmission Fluid Temperature Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0712	Sensor de temperatura do fluido da transmissão A - sinal baixo no circuito	Transmission Fluid Temperature Sensor A Circuit Low	obdex,wal33d,python-obd	validado	
+P0713	Sensor de temperatura do fluido da transmissão A - sinal alto no circuito	Transmission Fluid Temperature Sensor A Circuit High	obdex,wal33d,python-obd	validado	
+P0714	Sensor de temperatura do fluido da transmissão A - circuito intermitente	Transmission Fluid Temperature Sensor A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0715	Sensor de rotação de entrada/turbina A - circuito	Input/Turbine Shaft Speed Sensor A Circuit	obdex,wal33d,python-obd	validado	
+P0716	Sensor de rotação de entrada/turbina A - faixa/desempenho	Input/Turbine Shaft Speed Sensor A Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0717	Sensor de rotação de entrada/turbina A - sem sinal	Input/Turbine Shaft Speed Sensor A Circuit No Signal	obdex,wal33d,python-obd	validado	
+P0718	Sensor de rotação de entrada/turbina A - intermitente	Input/Turbine Shaft Speed Sensor A Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0720	Sensor de rotação de saída - circuito	Output Shaft Speed Sensor Circuit	obdex,wal33d,python-obd	validado	
+P0721	Sensor de rotação de saída - faixa/desempenho	Output Shaft Speed Sensor Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0722	Sensor de rotação de saída - sem sinal	Output Shaft Speed Sensor Circuit No Signal	obdex,wal33d,python-obd	validado	
+P0723	Sensor de rotação de saída - intermitente	Output Shaft Speed Sensor Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0725	Entrada de rotação do motor - circuito	Engine Speed Input Circuit	obdex,wal33d,python-obd	validado	
+P0726	Entrada de rotação do motor - faixa/desempenho	Engine Speed Input Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P0727	Entrada de rotação do motor - sem sinal	Engine Speed Input Circuit No Signal	obdex,wal33d,python-obd	validado	
+P0728	Entrada de rotação do motor - intermitente	Engine Speed Input Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0730	Relação de marcha incorreta	Incorrect Gear Ratio	obdex,wal33d,python-obd	validado	
+P0731	Relação incorreta na 1ª marcha	Gear 1 Incorrect Ratio	obdex,wal33d,python-obd	validado	
+P0732	Relação incorreta na 2ª marcha	Gear 2 Incorrect Ratio	obdex,wal33d,python-obd	validado	
+P0733	Relação incorreta na 3ª marcha	Gear 3 Incorrect Ratio	obdex,wal33d,python-obd	validado	
+P0734	Relação incorreta na 4ª marcha	Gear 4 Incorrect Ratio	obdex,wal33d,python-obd	validado	
+P0735	Relação incorreta na 5ª marcha	Gear 5 Incorrect Ratio	obdex,wal33d,python-obd	validado	
+P0736	Relação incorreta na marcha a ré	Reverse Incorrect Ratio	obdex,wal33d,python-obd	validado	
+P0740	Solenoide da embreagem do conversor de torque (TCC) - circuito/circuito aberto	Torque Converter Clutch Circuit/Open	obdex,wal33d,python-obd	validado	
+P0741	Solenoide da embreagem do conversor de torque (TCC) - desempenho ou travado desligado	Torque Converter Clutch Circuit Performance/Stuck Off	obdex,wal33d,python-obd	validado	
+P0742	Solenoide da embreagem do conversor de torque (TCC) - travado ligado	Torque Converter Clutch Circuit Stuck On	obdex,wal33d,python-obd	validado	
+P0743	Solenoide da embreagem do conversor de torque (TCC) - falha elétrica	Torque Converter Clutch Circuit Electrical	obdex,wal33d,python-obd	validado	
+P0744	Solenoide da embreagem do conversor de torque (TCC) - intermitente	Torque Converter Clutch Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P0745	Solenoide de controle de pressão A	Pressure Control Solenoid A	obdex,wal33d,python-obd	validado	
+P0746	Solenoide de controle de pressão A - desempenho ou travado desligado	Pressure Control Solenoid A Performance/Stuck Off	obdex,wal33d,python-obd	validado	
+P0747	Solenoide de controle de pressão A - travado ligado	Pressure Control Solenoid A Stuck On	obdex,wal33d,python-obd	validado	
+P0748	Solenoide de controle de pressão A - falha elétrica	Pressure Control Solenoid A Electrical	obdex,wal33d,python-obd	validado	
+P0749	Solenoide de controle de pressão A - intermitente	Pressure Control Solenoid A Intermittent	obdex,wal33d,python-obd	validado	
+P0750	Solenoide de troca de marcha A	Shift Solenoid A	obdex,wal33d,python-obd	validado	
+P0751	Solenoide de troca de marcha A - desempenho ou travado desligado	Shift Solenoid A Performance/Stuck Off	obdex,wal33d,python-obd	validado	
+P0752	Solenoide de troca de marcha A - travado ligado	Shift Solenoid A Stuck On	obdex,wal33d,python-obd	validado	
+P0753	Solenoide de troca de marcha A - falha elétrica	Shift Solenoid A Electrical	obdex,wal33d,python-obd	validado	
+P0754	Solenoide de troca de marcha A - intermitente	Shift Solenoid A Intermittent	obdex,wal33d,python-obd	validado	
+P0755	Solenoide de troca de marcha B	Shift Solenoid B	obdex,wal33d,python-obd	validado	
+P0756	Solenoide de troca de marcha B - desempenho ou travado desligado	Shift Solenoid B Performance/Stuck Off	obdex,wal33d,python-obd	validado	
+P0757	Solenoide de troca de marcha B - travado ligado	Shift Solenoid B Stuck On	obdex,wal33d,python-obd	validado	
+P0758	Solenoide de troca de marcha B - falha elétrica	Shift Solenoid B Electrical	obdex,wal33d,python-obd	validado	
+P0759	Solenoide de troca de marcha B - intermitente	Shift Solenoid B Intermittent	obdex,wal33d,python-obd	validado	
+P075A	Solenoide de troca de marcha G	Shift Solenoid G	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P075B	Solenoide de troca de marcha G - desempenho ou travado desligado	Shift Solenoid G Performance/Stuck Off	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P075C	Solenoide de troca de marcha G - travado ligado	Shift Solenoid G Stuck On	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P075D	Solenoide de troca de marcha G - falha elétrica	Shift Solenoid G Electrical	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P075E	Solenoide de troca de marcha G - intermitente	Shift Solenoid G Intermittent	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P075F	Nível do fluido da transmissão muito alto	Transmission Fluid Level Too High	obdex,wal33d	corrigido	Descrição anterior gerada por extrapolação hexadecimal; ver tools/dtc/audit
+P0760	Solenoide de troca de marcha C	Shift Solenoid C	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0761	Solenoide de troca de marcha C - desempenho ou travado desligado	Shift Solenoid C Performance/Stuck Off	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0762	Solenoide de troca de marcha C - travado ligado	Shift Solenoid C Stuck On	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0763	Solenoide de troca de marcha C - falha elétrica	Shift Solenoid C Electrical	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0764	Solenoide de troca de marcha C - intermitente	Shift Solenoid C Intermittent	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0765	Solenoide de troca de marcha D	Shift Solenoid D	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0766	Solenoide de troca de marcha D - desempenho ou travado desligado	Shift Solenoid D Performance/Stuck Off	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0767	Solenoide de troca de marcha D - travado ligado	Shift Solenoid D Stuck On	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0768	Solenoide de troca de marcha D - falha elétrica	Shift Solenoid D Electrical	obdex,wal33d,python-obd	corrigido	Descrição anterior deslocada (cilindro/letra errados); ver tools/dtc/audit
+P0769	Solenoide de troca de marcha D - intermitente	Shift Solenoid D Intermittent	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0770	Solenoide de troca de marcha E	Shift Solenoid E	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0771	Solenoide de troca de marcha E - desempenho ou travado desligado	Shift Solenoid E Performance/Stuck Off	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0772	Solenoide de troca de marcha E - travado ligado	Shift Solenoid E Stuck On	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0773	Solenoide de troca de marcha E - falha elétrica	Shift Solenoid E Electrical	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0774	Solenoide de troca de marcha E - intermitente	Shift Solenoid E Intermittent	obdex,wal33d,python-obd	incluido	Código ausente na base original
+P0780	Erro de troca de marcha	Shift Error	obdex,wal33d,python-obd	validado	
+P0781	Erro na troca 1-2	1-2 Shift	obdex,wal33d,python-obd	validado	
+P0782	Erro na troca 2-3	2-3 Shift	obdex,wal33d,python-obd	validado	
+P0783	Erro na troca 3-4	3-4 Shift	obdex,wal33d,python-obd	validado	
+P0784	Erro na troca 4-5	4-5 Shift	obdex,wal33d,python-obd	validado	
+P2096	Correção de combustível pós-catalisador - sistema muito pobre (banco 1)	Post Catalyst Fuel Trim System Too Lean (Bank 1)	obdex,wal33d,python-obd	validado	
+P2097	Correção de combustível pós-catalisador - sistema muito rico (banco 1)	Post Catalyst Fuel Trim System Too Rich (Bank 1)	obdex,wal33d,python-obd	validado	
+P2098	Correção de combustível pós-catalisador - sistema muito pobre (banco 2)	Post Catalyst Fuel Trim System Too Lean (Bank 2)	obdex,wal33d,python-obd	validado	
+P2099	Correção de combustível pós-catalisador - sistema muito rico (banco 2)	Post Catalyst Fuel Trim System Too Rich (Bank 2)	obdex,wal33d,python-obd	validado	
+P2100	Motor do atuador da borboleta (corpo de borboleta eletrônico) A - circuito de controle/circuito aberto	Throttle Actuator A Control Motor Circuit/Open	obdex,wal33d,python-obd	validado	
+P2101	Motor do atuador da borboleta (corpo de borboleta eletrônico) A - faixa/desempenho do circuito de controle	Throttle Actuator A Control Motor Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P2102	Motor do atuador da borboleta (corpo de borboleta eletrônico) A - sinal baixo no circuito de controle	Throttle Actuator A Control Motor Circuit Low	obdex,wal33d,python-obd	validado	
+P2103	Motor do atuador da borboleta (corpo de borboleta eletrônico) A - sinal alto no circuito de controle	Throttle Actuator A Control Motor Circuit High	obdex,wal33d,python-obd	validado	
+P2104	Sistema de controle do atuador da borboleta - marcha lenta forçada	Throttle Actuator Control System - Forced Idle	obdex,wal33d,python-obd	validado	
+P2105	Sistema de controle do atuador da borboleta - desligamento forçado do motor	Throttle Actuator Control System - Forced Engine Shutdown	obdex,wal33d,python-obd	validado	
+P2106	Sistema de controle do atuador da borboleta - potência limitada forçada	Throttle Actuator Control System - Forced Limited Power	obdex,wal33d,python-obd	validado	
+P2107	Processador do módulo de controle do atuador da borboleta	Throttle Actuator A Control Module Processor	obdex,wal33d,python-obd	validado	
+P2108	Desempenho do módulo de controle do atuador da borboleta	Throttle Actuator A Control Module Performance	obdex,wal33d,python-obd	validado	
+P2110	Sistema de controle do atuador da borboleta - rotação limitada forçada	Throttle Actuator A Control System - Forced Limited RPM	obdex,wal33d,python-obd	validado	
+P2111	Sistema de controle do atuador da borboleta - travado aberto	Throttle Actuator A Control System - Stuck Open	obdex,wal33d,python-obd	validado	
+P2112	Sistema de controle do atuador da borboleta - travado fechado	Throttle Actuator A Control System - Stuck Closed	obdex,wal33d,python-obd	validado	
+P2118	Corrente do motor do atuador da borboleta - faixa/desempenho	Throttle Actuator A Control Motor Current Range/Performance	obdex,wal33d,python-obd	validado	
+P2119	Corpo de borboleta do atuador da borboleta - faixa/desempenho	Throttle Actuator A Control Throttle Body Range/Performance	obdex,wal33d,python-obd	validado	
+P2120	Sensor/interruptor de posição da borboleta/pedal D - circuito	Throttle/Pedal Position Sensor/Switch D Circuit	obdex,wal33d,python-obd	validado	
+P2121	Sensor/interruptor de posição da borboleta/pedal D - faixa/desempenho do circuito	Throttle/Pedal Position Sensor/Switch D Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P2122	Sensor/interruptor de posição da borboleta/pedal D - sinal baixo no circuito	Throttle/Pedal Position Sensor/Switch D Circuit Low	obdex,wal33d,python-obd	validado	
+P2123	Sensor/interruptor de posição da borboleta/pedal D - sinal alto no circuito	Throttle/Pedal Position Sensor/Switch D Circuit High	obdex,wal33d,python-obd	validado	
+P2124	Sensor/interruptor de posição da borboleta/pedal D - circuito intermitente	Throttle/Pedal Position Sensor/Switch D Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P2125	Sensor/interruptor de posição da borboleta/pedal E - circuito	Throttle/Pedal Position Sensor/Switch E Circuit	obdex,wal33d,python-obd	validado	
+P2126	Sensor/interruptor de posição da borboleta/pedal E - faixa/desempenho do circuito	Throttle/Pedal Position Sensor/Switch E Circuit Range/Performance	obdex,wal33d,python-obd	validado	
+P2127	Sensor/interruptor de posição da borboleta/pedal E - sinal baixo no circuito	Throttle/Pedal Position Sensor/Switch E Circuit Low	obdex,wal33d,python-obd	validado	
+P2128	Sensor/interruptor de posição da borboleta/pedal E - sinal alto no circuito	Throttle/Pedal Position Sensor/Switch E Circuit High	obdex,wal33d,python-obd	validado	
+P2129	Sensor/interruptor de posição da borboleta/pedal E - circuito intermitente	Throttle/Pedal Position Sensor/Switch E Circuit Intermittent	obdex,wal33d,python-obd	validado	
+P2135	Correlação de tensão entre sensores/interruptores de posição da borboleta/pedal A e B	Throttle/Pedal Position Sensor/Switch A/B Voltage Correlation	obdex,wal33d,python-obd	validado	
+P2138	Correlação de tensão entre sensores/interruptores de posição da borboleta/pedal D e E	Throttle/Pedal Position Sensor/Switch D/E Voltage Correlation	obdex,wal33d,python-obd	validado	
+P2177	Sistema muito pobre fora da marcha lenta (banco 1)	System Too Lean Off Idle (Bank 1)	obdex,wal33d,python-obd	validado	
+P2178	Sistema muito rico fora da marcha lenta (banco 1)	System Too Rich Off Idle (Bank 1)	obdex,wal33d,python-obd	validado	
+P2179	Sistema muito pobre fora da marcha lenta (banco 2)	System Too Lean Off Idle (Bank 2)	obdex,wal33d,python-obd	validado	
+P2180	Sistema muito rico fora da marcha lenta (banco 2)	System Too Rich Off Idle (Bank 2)	obdex,wal33d,python-obd	validado	
+P2187	Sistema muito pobre em marcha lenta (banco 1)	System Too Lean at Idle (Bank 1)	obdex,wal33d,python-obd	validado	
+P2188	Sistema muito rico em marcha lenta (banco 1)	System Too Rich at Idle (Bank 1)	obdex,wal33d,python-obd	validado	
+P2189	Sistema muito pobre em marcha lenta (banco 2)	System Too Lean at Idle (Bank 2)	obdex,wal33d,python-obd	validado	
+P2190	Sistema muito rico em marcha lenta (banco 2)	System Too Rich at Idle (Bank 2)	obdex,wal33d,python-obd	validado	
+P2195	Sinal da sonda lambda travado em pobre (banco 1, sensor 1)	O2 Sensor Signal Biased/Stuck Lean (Bank 1, Sensor 1)	obdex,wal33d,python-obd	validado	
+P2196	Sinal da sonda lambda travado em rico (banco 1, sensor 1)	O2 Sensor Signal Biased/Stuck Rich (Bank 1, Sensor 1)	obdex,wal33d,python-obd	validado	
+P2197	Sinal da sonda lambda travado em pobre (banco 2, sensor 1)	O2 Sensor Signal Biased/Stuck Lean (Bank 2, Sensor 1)	obdex,wal33d,python-obd	validado	
+P2198	Sinal da sonda lambda travado em rico (banco 2, sensor 1)	O2 Sensor Signal Biased/Stuck Rich (Bank 2, Sensor 1)	obdex,wal33d,python-obd	validado	
+P2270	Sinal da sonda lambda travado em pobre (banco 1, sensor 2)	O2 Sensor Signal Biased/Stuck Lean (Bank 1, Sensor 2)	obdex,wal33d,python-obd	validado	
+P2271	Sinal da sonda lambda travado em rico (banco 1, sensor 2)	O2 Sensor Signal Biased/Stuck Rich (Bank 1, Sensor 2)	obdex,wal33d,python-obd	validado	
+P2272	Sinal da sonda lambda travado em pobre (banco 2, sensor 2)	O2 Sensor Signal Biased/Stuck Lean (Bank 2, Sensor 2)	obdex,wal33d,python-obd	validado	
+P2273	Sinal da sonda lambda travado em rico (banco 2, sensor 2)	O2 Sensor Signal Biased/Stuck Rich (Bank 2, Sensor 2)	obdex,wal33d,python-obd	validado	
+P2279	Vazamento no sistema de admissão de ar (banco 1)	Intake Air System Leak (Bank 1)	obdex,wal33d,python-obd	revisado	Título atualizado para a revisão atual da J2012; texto anterior em tools/dtc/audit
+P2A00	Circuito da sonda lambda - faixa/desempenho (banco 1, sensor 1)	O2 Sensor Circuit Range/Performance Bank 1 Sensor 1	obdex,wal33d,python-obd	validado	
+U0001	Barramento de comunicação CAN de alta velocidade	High Speed CAN Communication Bus	obdex,wal33d,python-obd	validado	
+U0002	Barramento de comunicação CAN de alta velocidade - desempenho	High Speed CAN Communication Bus Performance	obdex,wal33d,python-obd	validado	
+U0073	Barramento de comunicação A do módulo de controle desligado	Control Module Communication Bus A Off	obdex,wal33d,python-obd	validado	
+U0100	Perda de comunicação com o ECM/PCM A	Lost Communication With ECM/PCM A	obdex,wal33d,python-obd	validado	
+U0101	Perda de comunicação com o módulo de controle da transmissão (TCM)	Lost Communication With TCM	obdex,wal33d,python-obd	validado	
+U0121	Perda de comunicação com o módulo de controle do freio ABS	Lost Communication With Anti-Lock Brake System (ABS) Control Module A	obdex,wal33d,python-obd	validado	
+U0131	Perda de comunicação com o módulo de controle da direção elétrica/assistida	Lost Communication With Power Steering Control Module A	obdex,wal33d,python-obd	validado	
+U0140	Perda de comunicação com o módulo de controle da carroceria (BCM)	Lost Communication With Body Control Module	obdex,wal33d,python-obd	validado	
+U0151	Perda de comunicação com o módulo de controle dos airbags (restrição)	Lost Communication With Restraints Control Module	obdex,wal33d,python-obd	validado	
+U0155	Perda de comunicação com o módulo de controle do painel de instrumentos (IPC)	Lost Communication With Instrument Panel Cluster (IPC) Control Module	obdex,wal33d,python-obd	validado	
+U0164	Perda de comunicação com o módulo de controle do ar-condicionado/climatização (HVAC)	Lost Communication With HVAC Control Module	obdex,wal33d,python-obd	validado	
