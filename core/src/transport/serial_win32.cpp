@@ -132,9 +132,7 @@ public:
         }
     }
 
-    [[nodiscard]] bool is_open() const noexcept override {
-        return handle_ != INVALID_HANDLE_VALUE;
-    }
+    [[nodiscard]] bool is_open() const noexcept override { return handle_ != INVALID_HANDLE_VALUE; }
 
     [[nodiscard]] std::string description() const override {
         return name_ + " @ " + std::to_string(baud_);

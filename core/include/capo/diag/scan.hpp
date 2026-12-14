@@ -15,7 +15,7 @@
 namespace capo::diag {
 
 struct DtcEntry {
-    std::string ecu;  ///< "7E8", "10"...
+    std::string ecu;   ///< "7E8", "10"...
     std::string code;  ///< "P0133"
     obd::DtcKind kind;
     dtc::CodeOrigin origin;

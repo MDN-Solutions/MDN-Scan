@@ -78,25 +78,23 @@ TEST(Elm327Response, Can29BitHeader) {
 }
 
 TEST(Elm327Response, Iso9141DropsHeaderAndChecksum) {
-    const auto r = parse_response("SEARCHING...\r48 6B 10 43 01 33 04 20 00 00 C3\r",
-                                  Protocol::Iso9141);
+    const auto r =
+        parse_response("SEARCHING...\r48 6B 10 43 01 33 04 20 00 00 C3\r", Protocol::Iso9141);
     ASSERT_TRUE(r.ok()) << r.error().detail;
     EXPECT_EQ(r.value()[0], (EcuMessage{0x10, Bytes{0x43, 0x01, 0x33, 0x04, 0x20, 0x00, 0x00}}));
 }
 
 TEST(Elm327Response, KwpUsesLengthFromFormatByte) {
-    const auto r =
-        parse_response("BUS INIT: ...OK\r84 F1 11 41 0C 1A F8 B5\r", Protocol::KwpFast);
+    const auto r = parse_response("BUS INIT: ...OK\r84 F1 11 41 0C 1A F8 B5\r", Protocol::KwpFast);
     ASSERT_TRUE(r.ok()) << r.error().detail;
     EXPECT_EQ(r.value()[0], (EcuMessage{0x11, Bytes{0x41, 0x0C, 0x1A, 0xF8}}));
 }
 
 TEST(Elm327Response, StatusLinesBecomeErrors) {
     EXPECT_EQ(parse_response("NO DATA", Protocol::Can11Bit500k).error().code, ErrorCode::NoData);
-    EXPECT_EQ(parse_response("SEARCHING...\rUNABLE TO CONNECT", Protocol::Can11Bit500k)
-                  .error()
-                  .code,
-              ErrorCode::UnableToConnect);
+    EXPECT_EQ(
+        parse_response("SEARCHING...\rUNABLE TO CONNECT", Protocol::Can11Bit500k).error().code,
+        ErrorCode::UnableToConnect);
     EXPECT_EQ(parse_response("BUS INIT: ...ERROR", Protocol::Iso9141).error().code,
               ErrorCode::UnableToConnect);
     EXPECT_EQ(parse_response("CAN ERROR", Protocol::Can11Bit500k).error().code,
@@ -113,8 +111,8 @@ TEST(Elm327Response, BufferFullWinsOverPartialData) {
 TEST(Elm327Response, CorruptedLineIsDropped) {
     const auto only_bad = parse_response("7E8 06 41 00 BE <DATA ERROR", Protocol::Can11Bit500k);
     EXPECT_FALSE(only_bad.ok());
-    const auto mixed = parse_response("7E9 03 41 0D 32\r7E8 06 41 00 <RX ERROR",
-                                      Protocol::Can11Bit500k);
+    const auto mixed =
+        parse_response("7E9 03 41 0D 32\r7E8 06 41 00 <RX ERROR", Protocol::Can11Bit500k);
     ASSERT_TRUE(mixed.ok());
     EXPECT_EQ(mixed.value().size(), 1U);
 }

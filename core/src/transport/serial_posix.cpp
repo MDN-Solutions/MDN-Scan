@@ -52,9 +52,9 @@ bool baud_constant(std::uint32_t baud, speed_t& out) {
         speed_t constant;
     };
     static constexpr Entry kRates[] = {
-        {.rate = 9600, .constant = B9600},     {.rate = 19200, .constant = B19200},
-        {.rate = 38400, .constant = B38400},   {.rate = 57600, .constant = B57600},
-        {.rate = 115200, .constant = B115200}, {.rate = 230400, .constant = B230400},
+        {.rate = 9600, .constant = B9600},       {.rate = 19200, .constant = B19200},
+        {.rate = 38400, .constant = B38400},     {.rate = 57600, .constant = B57600},
+        {.rate = 115200, .constant = B115200},   {.rate = 230400, .constant = B230400},
 #ifdef B500000
         {.rate = 500000, .constant = B500000},
 #endif
@@ -187,8 +187,8 @@ private:
 std::vector<SerialPortInfo> list_serial_ports() {
     std::vector<SerialPortInfo> ports;
 #ifdef __APPLE__
-    constexpr std::string_view kPrefixes[] = {"cu.usbserial", "cu.usbmodem", "cu.SLAB", "cu.wch",
-                                              "cu.OBD", "cu.Bluetooth"};
+    constexpr std::string_view kPrefixes[] = {"cu.usbserial", "cu.usbmodem", "cu.SLAB",
+                                              "cu.wch",       "cu.OBD",      "cu.Bluetooth"};
 #else
     // Built-in ttyS UARTs are left out: Linux creates dozens of them whether or not
     // the hardware exists, and OBD adapters are USB or Bluetooth. They can still

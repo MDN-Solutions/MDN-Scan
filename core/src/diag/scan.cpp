@@ -141,8 +141,7 @@ std::string utc_now_iso8601() {
     std::snprintf(buf.data(), buf.size(), "%04d-%02u-%02uT%02d:%02d:%02dZ",
                   static_cast<int>(ymd.year()), static_cast<unsigned>(ymd.month()),
                   static_cast<unsigned>(ymd.day()), static_cast<int>(hms.hours().count()),
-                  static_cast<int>(hms.minutes().count()),
-                  static_cast<int>(hms.seconds().count()));
+                  static_cast<int>(hms.minutes().count()), static_cast<int>(hms.seconds().count()));
     return buf.data();
 }
 
@@ -230,8 +229,7 @@ Result<ScanReport> run_scan(elm327::Elm327& elm, const elm327::AdapterInfo& adap
         report.warnings.push_back(warning("status MIL (01 01)", status.error()));
     }
 
-    for (const auto kind :
-         {obd::DtcKind::Stored, obd::DtcKind::Pending, obd::DtcKind::Permanent}) {
+    for (const auto kind : {obd::DtcKind::Stored, obd::DtcKind::Pending, obd::DtcKind::Permanent}) {
         step(std::string("Lendo códigos de falha: ") + obd::kind_name_pt(kind));
         auto dtcs = obd::read_dtcs(elm, kind);
         if (!dtcs) {
@@ -371,8 +369,7 @@ std::string to_json(const ScanReport& r) {
         field("ecu", d.ecu);
         field("code", d.code);
         field("kind", kind_key(d.kind));
-        field("origin",
-              d.origin == dtc::CodeOrigin::Generic ? "generic" : "manufacturer");
+        field("origin", d.origin == dtc::CodeOrigin::Generic ? "generic" : "manufacturer");
         key(out, "description");
         if (d.description) {
             json_string(out, *d.description);

@@ -45,8 +45,8 @@ struct EcuDtc {
 
 struct MonitorStatus {
     std::uint32_t ecu;
-    bool mil_on;               ///< Malfunction indicator lamp ("luz da injeção").
-    std::uint8_t dtc_count;    ///< Number of confirmed emission-related DTCs.
+    bool mil_on;             ///< Malfunction indicator lamp ("luz da injeção").
+    std::uint8_t dtc_count;  ///< Number of confirmed emission-related DTCs.
 };
 
 [[nodiscard]] std::vector<MonitorStatus> decode_monitor_status(
@@ -63,8 +63,7 @@ struct SupportedPids {
 /// Decodes one 01 00/20/40... bitmap answer into `out` (merged per ECU).
 /// Returns true for every ECU that says the next range is supported.
 void decode_supported_pids(std::span<const EcuMessage> messages, std::uint8_t base,
-                           std::vector<SupportedPids>& out,
-                           std::vector<std::uint32_t>& continues);
+                           std::vector<SupportedPids>& out, std::vector<std::uint32_t>& continues);
 
 [[nodiscard]] Result<std::vector<SupportedPids>> read_supported_pids(elm327::Elm327& elm);
 
@@ -110,7 +109,7 @@ struct EcuText {
                                                      bool can);
 
 struct VehicleInfo {
-    std::vector<EcuText> vin;             ///< One per ECU that reports it.
+    std::vector<EcuText> vin;  ///< One per ECU that reports it.
     std::vector<EcuText> calibration_ids;
     std::vector<EcuText> ecu_names;
 };

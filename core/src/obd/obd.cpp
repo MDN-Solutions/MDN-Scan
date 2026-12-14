@@ -55,8 +55,10 @@ constexpr std::array<PidDefinition, 44> kPids{{
     {0x30, 1, "Aquecimentos desde a limpeza dos códigos", "", [](auto d) { return a(d); }},
     {0x31, 2, "Distância desde a limpeza dos códigos", "km", [](auto d) { return word(d); }},
     {0x33, 1, "Pressão barométrica", "kPa", [](auto d) { return a(d); }},
-    {0x3C, 2, "Temperatura do catalisador B1S1", "°C", [](auto d) { return word(d) / 10.0 - 40.0; }},
-    {0x3D, 2, "Temperatura do catalisador B2S1", "°C", [](auto d) { return word(d) / 10.0 - 40.0; }},
+    {0x3C, 2, "Temperatura do catalisador B1S1", "°C",
+     [](auto d) { return word(d) / 10.0 - 40.0; }},
+    {0x3D, 2, "Temperatura do catalisador B2S1", "°C",
+     [](auto d) { return word(d) / 10.0 - 40.0; }},
     {0x42, 2, "Tensão do módulo de controle", "V", [](auto d) { return word(d) / 1000.0; }},
     {0x43, 2, "Carga absoluta", "%", [](auto d) { return word(d) * 100.0 / 255.0; }},
     {0x44, 2, "Lambda comandada", "λ", [](auto d) { return word(d) * 2.0 / 65536.0; }},
@@ -192,9 +194,8 @@ Result<std::vector<EcuDtc>> decode_dtcs(std::span<const EcuMessage> messages, Dt
     // Some ECUs repeat a code in several messages: keep each code once per ECU.
     std::vector<EcuDtc> unique;
     for (const auto& d : out) {
-        if (std::ranges::none_of(unique, [&](const EcuDtc& u) {
-                return u.ecu == d.ecu && u.code == d.code;
-            })) {
+        if (std::ranges::none_of(
+                unique, [&](const EcuDtc& u) { return u.ecu == d.ecu && u.code == d.code; })) {
             unique.push_back(d);
         }
     }
@@ -239,8 +240,7 @@ Result<std::vector<MonitorStatus>> read_monitor_status(elm327::Elm327& elm) {
 }
 
 void decode_supported_pids(std::span<const EcuMessage> messages, std::uint8_t base,
-                           std::vector<SupportedPids>& out,
-                           std::vector<std::uint32_t>& continues) {
+                           std::vector<SupportedPids>& out, std::vector<std::uint32_t>& continues) {
     for (const auto& m : messages) {
         if (m.data.size() < 6 || m.data[0] != 0x41 || m.data[1] != base) {
             continue;
@@ -362,7 +362,8 @@ std::vector<EcuText> decode_text_items(std::span<const EcuMessage> messages, std
             const std::span<const std::uint8_t> item(bytes.data() + i, item_size);
             auto text = printable(item);
             if (!text.empty()) {
-                out.push_back({.ecu = ecu, .text = std::move(text),
+                out.push_back({.ecu = ecu,
+                               .text = std::move(text),
                                .raw = std::vector<std::uint8_t>(item.begin(), item.end())});
             }
         }

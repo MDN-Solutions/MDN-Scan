@@ -1,4 +1,5 @@
 #include "capo/obd/obd.hpp"
+
 #include "capo/vehicle/vin.hpp"
 
 #include <gtest/gtest.h>
@@ -70,13 +71,13 @@ double value_of(std::uint8_t pid, Bytes data) {
 }
 
 TEST(ObdPids, J1979Scalings) {
-    EXPECT_DOUBLE_EQ(value_of(0x0C, {0x1A, 0xF8}), 1726.0);   // rpm
-    EXPECT_DOUBLE_EQ(value_of(0x05, {0x7B}), 83.0);           // coolant °C
-    EXPECT_DOUBLE_EQ(value_of(0x0D, {0x3C}), 60.0);           // km/h
-    EXPECT_DOUBLE_EQ(value_of(0x06, {0x80}), 0.0);            // fuel trim %
-    EXPECT_DOUBLE_EQ(value_of(0x0E, {0x80}), 0.0);            // timing advance
-    EXPECT_DOUBLE_EQ(value_of(0x14, {0x5A, 0xFF}), 0.45);     // O2 volts
-    EXPECT_DOUBLE_EQ(value_of(0x42, {0x31, 0x2A}), 12.586);   // module voltage
+    EXPECT_DOUBLE_EQ(value_of(0x0C, {0x1A, 0xF8}), 1726.0);               // rpm
+    EXPECT_DOUBLE_EQ(value_of(0x05, {0x7B}), 83.0);                       // coolant °C
+    EXPECT_DOUBLE_EQ(value_of(0x0D, {0x3C}), 60.0);                       // km/h
+    EXPECT_DOUBLE_EQ(value_of(0x06, {0x80}), 0.0);                        // fuel trim %
+    EXPECT_DOUBLE_EQ(value_of(0x0E, {0x80}), 0.0);                        // timing advance
+    EXPECT_DOUBLE_EQ(value_of(0x14, {0x5A, 0xFF}), 0.45);                 // O2 volts
+    EXPECT_DOUBLE_EQ(value_of(0x42, {0x31, 0x2A}), 12.586);               // module voltage
     EXPECT_DOUBLE_EQ(value_of(0xA6, {0x00, 0x01, 0xE2, 0x40}), 12345.6);  // odometer
     EXPECT_NEAR(value_of(0x11, {0xFF}), 100.0, 1e-9);
 }
@@ -134,7 +135,7 @@ TEST(VinDecode, BrazilianVehicles) {
     ASSERT_TRUE(newer.has_value());
     EXPECT_EQ(newer->model_year, 2026);  // T = 1996 or 2026
     const auto next = capo::vehicle::decode_vin("9BDXXXXXXVX123456", 2026);
-    EXPECT_EQ(next->model_year, 2027);   // V = 1997 or 2027 (sold in 2026)
+    EXPECT_EQ(next->model_year, 2027);  // V = 1997 or 2027 (sold in 2026)
     const auto unknown = capo::vehicle::decode_vin("ZZZAA05U7CP123456", 2026);
     ASSERT_TRUE(unknown.has_value());
     EXPECT_TRUE(unknown->manufacturer.empty());
