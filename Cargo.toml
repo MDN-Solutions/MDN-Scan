@@ -3,7 +3,7 @@ resolver = "3"
 members = ["ext-data"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 # rusqlite 0.41 (SQLite 3.54, RUSTSEC-2026-0459) requires Rust 1.89; gdext 0.4 needs 1.87.
 rust-version = "1.89"
