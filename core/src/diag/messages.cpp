@@ -5,7 +5,7 @@
 namespace capo::diag {
 
 std::string explain_pt(const Error& e) {
-        std::string msg;
+    std::string msg;
     switch (e.code) {
         case ErrorCode::PermissionDenied:
             msg =
@@ -14,7 +14,9 @@ std::string explain_pt(const Error& e) {
                 "outros programas que estejam usando a porta";
             break;
         case ErrorCode::NotFound:
-            msg = "porta ou endereço não encontrado. Confira o cabo ou o pareamento Bluetooth e atualize a lista de portas";
+            msg =
+                "porta ou endereço não encontrado. Confira o cabo ou o pareamento Bluetooth e "
+                "atualize a lista de portas";
             break;
         case ErrorCode::NotAnElm327:
             msg = "o dispositivo não respondeu como um adaptador ELM327";

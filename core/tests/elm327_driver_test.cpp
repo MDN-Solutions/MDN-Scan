@@ -125,7 +125,7 @@ TEST(Elm327Driver, WriteServicesAreRejectedBeforeReachingTheCar) {
     // 04 clear DTCs, 08 control, 10 session, 11 reset, 14 UDS clear, 27 security
     // access, 2E write data, 31 routine, 34 download, 3B KWP write.
     constexpr std::array<std::uint8_t, 11> kWrites{0x04, 0x08, 0x10, 0x11, 0x14, 0x27,
-                                                  0x2E, 0x31, 0x34, 0x3B, 0x85};
+                                                   0x2E, 0x31, 0x34, 0x3B, 0x85};
     for (const std::uint8_t service : kWrites) {
         const std::array<std::uint8_t, 2> req{service, 0x00};
         auto r = elm->request(req);

@@ -14,7 +14,8 @@ Result<std::pair<std::string, std::uint16_t>> parse_endpoint(std::string_view te
     const std::string_view host = text.substr(0, colon);
     const std::string_view port_text = text.substr(colon + 1);
     unsigned port = 0;
-    const auto [end, ec] = std::from_chars(port_text.data(), port_text.data() + port_text.size(), port);
+    const auto [end, ec] =
+        std::from_chars(port_text.data(), port_text.data() + port_text.size(), port);
     if (ec != std::errc{} || end != port_text.data() + port_text.size() || port == 0 ||
         port > 65535U) {
         return make_error(ErrorCode::InvalidArgument, "invalid TCP port");

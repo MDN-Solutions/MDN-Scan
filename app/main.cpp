@@ -141,8 +141,8 @@ std::optional<Args> parse_args(std::span<char*> argv, std::string& error) {
                     return std::nullopt;
                 }
                 a.pids.push_back(static_cast<std::uint8_t>(pid));
-                list = comma == std::string_view::npos ? std::string_view{}
-                                                       : list.substr(comma + 1);
+                list =
+                    comma == std::string_view::npos ? std::string_view{} : list.substr(comma + 1);
             }
         } else if (arg == "--interval") {
             auto v = value();
@@ -259,8 +259,8 @@ void print_report(const capo::diag::ScanReport& r) {
         std::cout << "  Nenhum código encontrado.\n";
     }
     for (const auto& d : r.dtcs) {
-        std::cout << "  " << d.code << "  [" << capo::obd::kind_name_pt(d.kind) << ", ECU "
-                  << d.ecu << "]  ";
+        std::cout << "  " << d.code << "  [" << capo::obd::kind_name_pt(d.kind) << ", ECU " << d.ecu
+                  << "]  ";
         if (d.description) {
             std::cout << *d.description;
         } else if (d.origin == capo::dtc::CodeOrigin::ManufacturerSpecific) {

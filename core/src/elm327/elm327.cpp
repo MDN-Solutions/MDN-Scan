@@ -89,7 +89,8 @@ bool is_allowed_service(std::uint8_t service) noexcept {
 }
 
 std::span<const std::uint32_t> candidate_baud_rates() noexcept {
-    static constexpr std::array<std::uint32_t, 6> kRates{38400, 115200, 9600, 57600, 230400, 500000};
+    static constexpr std::array<std::uint32_t, 6> kRates{38400, 115200, 9600,
+                                                         57600, 230400, 500000};
     return kRates;
 }
 
@@ -327,8 +328,7 @@ Result<std::vector<EcuMessage>> Elm327::request(std::span<const std::uint8_t> by
 }
 
 Result<SerialAdapter> open_serial_adapter(const std::string& port,
-                                          std::optional<std::uint32_t> baud_rate,
-                                          Options options) {
+                                          std::optional<std::uint32_t> baud_rate, Options options) {
     std::vector<std::uint32_t> rates;
     if (baud_rate) {
         rates.push_back(*baud_rate);
@@ -351,8 +351,8 @@ Result<SerialAdapter> open_serial_adapter(const std::string& port,
             if (!info) {
                 return std::move(info).error();
             }
-            return SerialAdapter{.elm = std::move(elm), .info = std::move(info.value()),
-                                 .baud_rate = rate};
+            return SerialAdapter{
+                .elm = std::move(elm), .info = std::move(info.value()), .baud_rate = rate};
         }
         if (!id && id.error().code == ErrorCode::Disconnected) {
             return std::move(id).error();

@@ -26,8 +26,8 @@ std::vector<std::string_view> split(std::string_view s, std::string_view separat
     std::size_t start = 0;
     while (start <= s.size()) {
         const auto end = s.find_first_of(separators, start);
-        const auto piece = s.substr(start, end == std::string_view::npos ? s.size() - start
-                                                                        : end - start);
+        const auto piece =
+            s.substr(start, end == std::string_view::npos ? s.size() - start : end - start);
         if (!piece.empty()) {
             parts.push_back(piece);
         }
@@ -121,8 +121,9 @@ public:
     Result<std::vector<EcuMessage>> finish() {
         for (const auto& [ecu, r] : pending_) {
             if (r.expected != 0) {
-                return make_error(ErrorCode::UnexpectedResponse,
-                                  "incomplete multi-frame answer from " + format_ecu(ecu, protocol_));
+                return make_error(
+                    ErrorCode::UnexpectedResponse,
+                    "incomplete multi-frame answer from " + format_ecu(ecu, protocol_));
             }
         }
         return std::move(messages_);
@@ -139,8 +140,8 @@ private:
                 }
                 messages_.push_back(
                     {.ecu = id,
-                     .data = std::vector<std::uint8_t>(f.begin() + 1,
-                                                       f.begin() + static_cast<std::ptrdiff_t>(len + 1))});
+                     .data = std::vector<std::uint8_t>(
+                         f.begin() + 1, f.begin() + static_cast<std::ptrdiff_t>(len + 1))});
                 return true;
             }
             case 0x1: {  // first frame

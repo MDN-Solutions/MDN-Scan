@@ -111,7 +111,9 @@ def parse_tsv(path: Path, source_ids: frozenset[str]) -> list[tuple[str, str, bo
         sources = sources_field.split(",") if sources_field else []
         unknown = [s for s in sources if s not in source_ids]
         if not sources or unknown:
-            errors.append(f"{path}:{lineno}: {code}: unknown or missing sources {unknown or sources}")
+            errors.append(
+                f"{path}:{lineno}: {code}: unknown or missing sources {unknown or sources}"
+            )
             continue
         if len(set(sources)) != len(sources):
             errors.append(f"{path}:{lineno}: {code}: repeated source")
