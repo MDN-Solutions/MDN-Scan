@@ -3,8 +3,7 @@ name = "ext-data"
 description = "GDExtension for data, licensing and content packages"
 version.workspace = true
 edition.workspace = true
-# gdext 0.4 (api-4-5) requires Rust 1.87.
-rust-version = "1.87"
+rust-version.workspace = true
 publish.workspace = true
 repository.workspace = true
 
