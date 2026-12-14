@@ -1,7 +1,6 @@
 #include "capo/dtc/dtc.hpp"
 
 #include <iomanip>
-#include <iostream>
 #include <sstream>
 
 namespace capo::dtc {
@@ -24,6 +23,16 @@ std::optional<Dtc> Dtc::create(DtcSystem system, std::uint8_t second_character,
     }
 
     return Dtc(system, second_character, suffix);
+}
+
+std::optional<Dtc> Dtc::from_bytes(std::uint8_t a, std::uint8_t b) noexcept {
+    if (a == 0 && b == 0) {
+        return std::nullopt;
+    }
+    const auto system = static_cast<DtcSystem>((a >> 6U) & 0x03U);
+    const auto second = static_cast<std::uint8_t>((a >> 4U) & 0x03U);
+    const auto suffix = static_cast<std::uint16_t>(((a & 0x0FU) << 8U) | b);
+    return Dtc(system, second, suffix);
 }
 
 std::string Dtc::to_string() const {

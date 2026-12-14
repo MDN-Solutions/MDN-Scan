@@ -1,31 +1,119 @@
-# Capô — Scanner automotivo 3D
+# MDN Scan
 
-[![CI](https://github.com/MDN-Solutions/MDN-Scan/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MDN-Solutions/MDN-Scan/actions/workflows/ci.yml)
-[![Security](https://github.com/MDN-Solutions/MDN-Scan/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/MDN-Solutions/MDN-Scan/actions/workflows/security.yml)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/MDN-Solutions/MDN-Scan/badge)](https://scorecard.dev/viewer/?uri=github.com/MDN-Solutions/MDN-Scan)
+<p align="center">
+  <a href="https://github.com/MDN-Solutions/MDN-Scan">
+    <img src="docs/assets/mdn-mascot.svg" width="260" alt="MDN Solutions mascot">
+  </a>
+</p>
 
-Diagnóstico automotivo com visualização 3D do veículo. Roda local, offline.
+<p align="center">
+  <a href="https://github.com/MDN-Solutions/MDN-Scan/actions/workflows/ci.yml"><img src="https://github.com/MDN-Solutions/MDN-Scan/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/MDN-Solutions/MDN-Scan/actions/workflows/security.yml"><img src="https://github.com/MDN-Solutions/MDN-Scan/actions/workflows/security.yml/badge.svg?branch=main" alt="Security"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/MDN-Solutions/MDN-Scan"><img src="https://api.scorecard.dev/projects/github.com/MDN-Solutions/MDN-Scan/badge" alt="OpenSSF Scorecard"></a>
+</p>
 
-| Pasta | Conteúdo |
+## Automotive diagnostics with a 3D view of the vehicle
+
+**MDN Scan is a desktop automotive scanner that shows the fault on a 3D model
+of the car.** It reads diagnostic trouble codes through an ELM327 adapter and
+highlights the affected part, so the mechanic sees *where* the problem is, not
+just a code like `P0133`. It runs locally on the workshop's computer and works
+fully offline.
+
+## Built for workshops
+
+MDN Scan is made for independent mechanics and small workshops, starting with
+the vehicles sold in Brazil. Besides reading and clearing codes, it keeps a
+history of each vehicle, its assessments and repairs, and produces a report
+for the customer.
+
+It is developed by [MDN Solutions](https://www.instagram.com/mdnsolutions/),
+from Olinda, Brazil.
+
+## Features
+
+- **Read codes:** stored, pending and permanent DTCs (OBD-II Modes 03, 07 and
+  0A), with offline pt-BR descriptions. Clearing codes (Mode 04), with
+  confirmation and an audit log, is planned: the current build is read-only and
+  refuses every service that writes to the vehicle.
+- **3D vehicle view:** orbit camera, X-ray mode and exploded view by system;
+  click a part to see its details.
+- **Live data:** real-time sensor readings (PIDs).
+- **Workshop records:** vehicle registration, history, assessments and PDF
+  reports.
+- **Secure by design:** memory-safe Rust where possible, hardened C++20
+  binaries, fuzzed parsers and a signed release pipeline.
+
+> **Status:** early development. See the [roadmap](https://github.com/MDN-Solutions/MDN-Scan/issues)
+> for what is done and what is next.
+
+## Architecture
+
+| Folder | Contents |
 |---|---|
-| `godot/` | Interface + 3D (Godot 4, GDScript) |
-| `core/` | Núcleo de diagnóstico (C++20) |
-| `ext-diag/` | GDExtension C++ |
-| `ext-data/` | GDExtension Rust (dados, licença, pacotes) |
-| `bridge-j2534/` | Auxiliar 32 bits para VCI J2534 |
-| `app/` | Executável de linha de comando `mdn-scan` (provisório, até o export do Godot) |
-| `tools/` | Ferramentas Python (Blender, FIPE, DTCs, simulador) |
-| `cmake/`, `packaging/`, `scripts/` | Build, empacotamento e verificações do CI |
-| `docs/` | Documentação |
+| `godot/` | User interface and 3D view (Godot 4, GDScript) |
+| `core/` | Diagnostic core: ELM327, OBD-II, ISO-TP, UDS (C++20) |
+| `ext-diag/` | C++ GDExtension exposing the core to Godot |
+| `ext-data/` | Rust GDExtension: data, licensing and content packages |
+| `bridge-j2534/` | 32-bit helper for J2534 VCIs |
+| `app/` | `mdn-scan` command-line tool (temporary, until the Godot export) |
+| `tools/` | Python tools: Blender pipeline, FIPE catalog, DTC database, ELM327 simulator |
 
-## Desenvolvimento
+## Requirements
+
+- CMake 3.25+ and Ninja
+- A C++20 compiler; CI builds with GCC 13, Clang 20 and MSVC 2022 (Clang is
+  needed for the `asan`, `tsan` and `fuzz` presets)
+- Rust 1.89+ (`ext-data`); configure with `-DMDN_SCAN_BUILD_RUST=OFF` to skip it
+- Python 3.11+ (optional): checks that the DTC table matches its source
+- Network access on the first configure: GoogleTest and Corrosion are
+  downloaded and verified against pinned hashes/commits
+
+## Getting started
 
 ```bash
+# C++ core: build and test
 cmake --preset dev && cmake --build --preset dev && ctest --preset dev
+
+# Rust
 cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --all-features
+
+# Integration tests against the ELM327-emulator (pinned in
+# .github/requirements/obd-emulator.txt), listening on port 35000
+MDN_SCAN_OBD_ENDPOINT=127.0.0.1:35000 ctest --test-dir build/dev -L integration
+
+# Fix formatting before pushing
+scripts/fix-lint.sh
 ```
 
-Os títulos de PR seguem [Conventional Commits](https://www.conventionalcommits.org/pt-br/)
-(`feat(elm327): ...`, `fix(dtc): ...`): eles viram o commit no `main` e geram a
-versão e o changelog. Detalhes da pipeline (CI, segurança, releases) em
-[docs/PIPELINE.md](docs/PIPELINE.md).
+The `mdn-scan` command-line tool talks to a real adapter (read-only):
+
+```bash
+build/dev/app/mdn-scan ports                         # list serial ports
+build/dev/app/mdn-scan scan --port /dev/ttyUSB0      # or --tcp 192.168.0.10:35000
+build/dev/app/mdn-scan scan --port COM3 --output scan.json
+```
+
+On Linux, serial access needs the `dialout` group. Godot loads the data
+library from `godot/bin/` (see `godot/bin/mdn_data.gdextension`); the C++
+bridge `ext-diag` is not written yet, so `mdn_diag.gdextension` has no library
+to load for now.
+
+Pipeline details (CI, security, releases) are in [docs/PIPELINE.md](docs/PIPELINE.md).
+
+## Contributing
+
+Issues labeled [`good first issue`](https://github.com/MDN-Solutions/MDN-Scan/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
+are a good place to start. Pull request titles follow
+[Conventional Commits](https://www.conventionalcommits.org/) (`feat(elm327): ...`,
+`fix(dtc): ...`): they become the commit on `main` and drive the version and
+changelog.
+
+## License
+
+MDN Scan is released under the [MIT License](LICENSE).
+
+The Liberation Sans fonts embedded in the PDF reports
+(`ext-data/assets/fonts`) keep their own license, the SIL Open Font License
+1.1 ([LICENSE-LiberationSans.txt](ext-data/assets/fonts/LICENSE-LiberationSans.txt)).

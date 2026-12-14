@@ -53,3 +53,15 @@ TEST(DtcTest, ConvertsChassisCode) {
     ASSERT_TRUE(dtc.has_value());
     EXPECT_EQ(dtc.value().to_string(), "C102A");
 }
+
+TEST(DtcTest, DecodesObdBytes) {
+    // Examples from SAE J2012: 0x0133 -> P0133, 0x4123 -> C0123, 0x9234 -> B1234, 0xC100 -> U0100.
+    EXPECT_EQ(Dtc::from_bytes(0x01, 0x33)->to_string(), "P0133");
+    EXPECT_EQ(Dtc::from_bytes(0x41, 0x23)->to_string(), "C0123");
+    EXPECT_EQ(Dtc::from_bytes(0x92, 0x34)->to_string(), "B1234");
+    EXPECT_EQ(Dtc::from_bytes(0xC1, 0x00)->to_string(), "U0100");
+    EXPECT_EQ(Dtc::from_bytes(0x34, 0x20)->to_string(), "P3420");
+    EXPECT_EQ(Dtc::from_bytes(0xFF, 0xFF)->to_string(), "U3FFF");
+}
+
+TEST(DtcTest, ZeroBytesAreNoCode) { EXPECT_FALSE(Dtc::from_bytes(0x00, 0x00).has_value()); }

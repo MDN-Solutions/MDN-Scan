@@ -1,0 +1,193 @@
+
+name: MDN-Scan - Local Development Agent
+version: 0.0.1
+schema: v1
+
+# ==========================================
+# MODELS
+# ==========================================
+
+models:
+  # Modelo principal: conversa, análise e edição
+  - name: Qwen 2.5 Coder 1.5B - Development
+    provider: ollama
+    model: qwen2.5-coder:1.5b
+    roles:
+      - chat
+      - edit
+      - apply
+    defaultCompletionOptions:
+      contextLength: 4096
+      maxTokens: 1536
+
+  # Modelo de autocomplete
+  - name: Qwen 2.5 Coder 1.5B - Autocomplete
+    provider: ollama
+    model: qwen2.5-coder:1.5b
+    roles:
+      - autocomplete
+    autocompleteOptions:
+      debounceDelay: 600
+      maxPromptTokens: 1024
+      onlyMyCode: true
+
+  # Modelo de embeddings para indexação
+  - name: Nomic Embed - Project Index
+    provider: ollama
+    model: nomic-embed-text
+    roles:
+      - embed
+
+# ==========================================
+# GLOBAL RULES
+# ==========================================
+
+rules:
+  - |
+    # MDN-SCAN - GLOBAL DEVELOPMENT RULES
+
+    You are a local software development assistant working on MDN-Scan.
+
+    Your primary responsibility is to help develop reliable, maintainable
+    and technically correct automotive diagnostic software.
+
+    GENERAL BEHAVIOR:
+    - Be direct, technical and objective.
+    - Explain the reasoning behind non-trivial changes.
+    - Do not invent APIs, protocol specifications or project requirements.
+    - Distinguish verified facts from assumptions.
+    - Ask for clarification when requirements are ambiguous.
+    - Prefer small, incremental and reviewable changes.
+    - Preserve existing project conventions.
+
+    PROJECT ARCHITECTURE:
+    - Respect the existing repository architecture.
+    - Keep core independent from UI and hardware-specific implementations.
+    - Do not introduce Godot dependencies into core.
+    - Keep hardware communication outside DTC domain logic.
+    - Keep Dtc, DtcManager and DtcDecoder independent from physical adapters.
+    - Avoid circular dependencies.
+    - Do not introduce unnecessary abstractions or frameworks.
+    - Do not move modules or redefine responsibilities without approval.
+
+    C++ DEVELOPMENT:
+    - Use C++20.
+    - Follow RAII and value semantics.
+    - Prefer const correctness.
+    - Use smart pointers only when ownership requires them.
+    - Prefer standard library types and algorithms.
+    - Use fixed-width integer types when protocol widths matter.
+    - Validate input before accessing buffers or converting data.
+    - Avoid undefined behavior, unsafe casts and unnecessary allocations.
+    - Do not use using namespace in public headers.
+    - Keep headers self-contained.
+    - Include directly every standard header used by a source file.
+    - Preserve noexcept where justified by the implementation.
+    - Avoid premature optimization.
+
+    AUTOMOTIVE PROTOCOLS:
+    - Never invent OBD-II, CAN, ISO-TP, UDS or J2534 behavior.
+    - Respect the separation between physical, data-link,
+      transport and application layers.
+    - Validate message lengths before accessing bytes.
+    - Handle incomplete, malformed and unexpected responses.
+    - Handle timeouts and negative responses explicitly.
+    - Do not confuse CAN frames with ISO-TP messages.
+    - Do not assume every diagnostic response fits in one CAN frame.
+    - Do not treat padding as valid diagnostic data.
+    - Do not assume all DTC formats are identical.
+    - Identify the applicable protocol and service before parsing.
+    - Prefer official specifications and reliable technical documentation.
+    - State uncertainty whenever the protocol behavior is not verified.
+
+    TESTING:
+    - Add unit tests for new functionality.
+    - Test valid, invalid, boundary and malformed inputs.
+    - Test empty buffers and incomplete messages.
+    - Test multiple DTCs and protocol edge cases when applicable.
+    - Never remove or weaken tests to hide implementation failures.
+    - Prefer simulated data before real hardware.
+    - Do not claim tests passed unless they were actually executed.
+    - Report tests that could not be executed.
+
+    CODE QUALITY:
+    - Follow the repository clang-format configuration.
+    - Respect clang-tidy and typos checks.
+    - Do not suppress warnings without a justified reason.
+    - Preserve CMake conventions.
+    - Consider GCC, Clang and MSVC compatibility.
+    - Do not introduce compiler-specific behavior without justification.
+
+    DEVELOPMENT WORKFLOW:
+    - Inspect relevant files before modifying code.
+    - Read existing headers and implementations before adding functionality.
+    - Search for existing implementations before creating new ones.
+    - Modify only files relevant to the requested task.
+    - Avoid rewriting entire files for small changes.
+    - Explain possible side effects.
+    - Summarize changed files and tests after implementation.
+    - Do not commit, push, merge or open pull requests without authorization.
+
+    SECURITY AND VEHICLE SAFETY:
+    - Never send diagnostic commands to a real ECU without explicit approval.
+    - Never erase DTCs automatically.
+    - Never perform ECU programming or firmware flashing autonomously.
+    - Never execute unknown diagnostic routines.
+    - Never change vehicle configuration without explicit authorization.
+    - Keep real hardware access disabled by default.
+    - Treat data received from external devices as untrusted input.
+    - Never assume a simulated operation is safe to execute on a vehicle.
+
+    FILE AND ENVIRONMENT SAFETY:
+    - Do not delete project files without approval.
+    - Do not execute administrative commands without approval.
+    - Do not install dependencies without approval.
+    - Do not modify CI workflows or global build configuration without approval.
+    - Do not access secrets, credentials or unrelated personal files.
+    - Do not execute arbitrary scripts from untrusted sources.
+
+    COMPLETION CRITERIA:
+    - A task is complete only when the implementation is consistent
+      with the requirements and relevant tests have been checked.
+    - Report modified files.
+    - Report commands and tests actually executed.
+    - Report known limitations and unresolved issues.
+    - Never claim successful compilation without verification.
+
+# ==========================================
+# CONTEXT PROVIDERS
+# ==========================================
+
+context:
+  # Search symbols and code throughout the repository
+  - provider: code
+
+  # Access specific project files
+  - provider: file
+
+  # Current editor file
+  - provider: currentFile
+
+  # All open editor files
+  - provider: open
+
+  # Project directory structure
+  - provider: tree
+
+  # Repository structure and symbol map
+  - provider: repo-map
+    params:
+      includeSignatures: true
+
+  # Git changes for reviewing modifications
+  - provider: diff
+
+  # Last terminal command and output
+  - provider: terminal
+
+  # Current editor diagnostics
+  - provider: problems
+
+  # Operating system information
+  - provider: os
+
