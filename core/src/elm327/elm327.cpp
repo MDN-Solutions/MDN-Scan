@@ -4,7 +4,6 @@
 #include <array>
 #include <cctype>
 #include <charconv>
-#include <cstdio>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -69,6 +68,46 @@ std::string first_line_containing_identity(std::string_view text) {
         start = end + 1;
     }
     return std::string(text);
+}
+
+// Reads until the '>' prompt and returns the text before it, without the NUL
+// bytes some clones emit. Sets `resync` when the adapter may still be busy
+// (timeout, runaway output) and must be interrupted before the next command.
+Result<std::string> read_until_prompt(transport::Transport& transport, std::string_view command,
+                                      milliseconds timeout, std::size_t max_bytes, bool& resync) {
+    std::string buffer;
+    std::array<char, 512> chunk{};
+    const auto deadline = Clock::now() + timeout;
+    for (;;) {
+        const auto now = Clock::now();
+        if (now >= deadline) {
+            resync = true;
+            return make_error(ErrorCode::Timeout, std::string(command));
+        }
+        const auto left = std::chrono::duration_cast<milliseconds>(deadline - now);
+        auto r = transport.read_some(chunk, std::max(left, milliseconds{1}));
+        if (!r) {
+            if (r.error().code == ErrorCode::Timeout) {
+                resync = true;
+                return make_error(ErrorCode::Timeout, std::string(command));
+            }
+            return std::move(r).error();
+        }
+        for (std::size_t i = 0; i < r.value(); ++i) {
+            const char c = chunk.at(i);
+            if (c != '\0') {
+                buffer.push_back(c);
+            }
+        }
+        if (const auto prompt = buffer.find('>'); prompt != std::string::npos) {
+            buffer.resize(prompt);
+            return buffer;
+        }
+        if (buffer.size() > max_bytes) {
+            resync = true;
+            return make_error(ErrorCode::AdapterError, "answer too long");
+        }
+    }
 }
 
 }  // namespace
@@ -156,43 +195,17 @@ Result<std::string> Elm327::exchange(std::string_view command, milliseconds time
         return std::move(w).error();
     }
 
-    std::string buffer;
-    std::array<char, 512> chunk{};
-    const auto deadline = Clock::now() + timeout;
-    for (;;) {
-        const auto now = Clock::now();
-        if (now >= deadline) {
-            needs_resync_ = true;
-            return make_error(ErrorCode::Timeout, std::string(command));
+    bool resync = false;
+    auto text =
+        read_until_prompt(*transport_, command, timeout, options_.max_response_bytes, resync);
+    if (!text) {
+        needs_resync_ = resync;
+        if (text.error().code == ErrorCode::Disconnected) {
+            close();
         }
-        const auto left = std::chrono::duration_cast<milliseconds>(deadline - now);
-        auto r = transport_->read_some(chunk, std::max(left, milliseconds{1}));
-        if (!r) {
-            if (r.error().code == ErrorCode::Timeout) {
-                needs_resync_ = true;
-                return make_error(ErrorCode::Timeout, std::string(command));
-            }
-            if (r.error().code == ErrorCode::Disconnected) {
-                close();
-            }
-            return std::move(r).error();
-        }
-        for (std::size_t i = 0; i < r.value(); ++i) {
-            const char c = chunk.at(i);
-            if (c != '\0') {  // some clones emit NUL bytes
-                buffer.push_back(c);
-            }
-        }
-        if (const auto prompt = buffer.find('>'); prompt != std::string::npos) {
-            buffer.resize(prompt);
-            break;
-        }
-        if (buffer.size() > options_.max_response_bytes) {
-            needs_resync_ = true;
-            return make_error(ErrorCode::AdapterError, "answer too long");
-        }
+        return text;
     }
-    return strip_echo(buffer, command);
+    return strip_echo(text.value(), command);
 }
 
 Result<std::string> Elm327::expect_ok(std::string_view command) {
@@ -314,11 +327,10 @@ Result<std::vector<EcuMessage>> Elm327::request(std::span<const std::uint8_t> by
     }
     std::string hex;
     hex.reserve(bytes.size() * 2);
+    constexpr std::string_view kDigits = "0123456789ABCDEF";
     for (const auto b : bytes) {
-        std::array<char, 3> two{};
-        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,hicpp-vararg)
-        std::snprintf(two.data(), two.size(), "%02X", static_cast<unsigned>(b));
-        hex.append(two.data(), 2);
+        hex.push_back(kDigits[b >> 4U]);
+        hex.push_back(kDigits[b & 0x0FU]);
     }
     auto text = exchange(hex, options_.request_timeout);
     if (!text) {

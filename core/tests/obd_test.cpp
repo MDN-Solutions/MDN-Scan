@@ -14,8 +14,9 @@ using capo::obd::DtcKind;
 using Bytes = std::vector<std::uint8_t>;
 
 TEST(ObdDtcs, LegacyThreeCodesPerMessageWithPadding) {
-    const std::vector<EcuMessage> msgs{{0x10, Bytes{0x43, 0x01, 0x33, 0x03, 0x00, 0x00, 0x00}},
-                                       {0x10, Bytes{0x43, 0x01, 0x71, 0x00, 0x00, 0x00, 0x00}}};
+    const std::vector<EcuMessage> msgs{
+        {.ecu = 0x10, .data = Bytes{0x43, 0x01, 0x33, 0x03, 0x00, 0x00, 0x00}},
+        {.ecu = 0x10, .data = Bytes{0x43, 0x01, 0x71, 0x00, 0x00, 0x00, 0x00}}};
     const auto r = capo::obd::decode_dtcs(msgs, DtcKind::Stored, false);
     ASSERT_TRUE(r.ok());
     ASSERT_EQ(r.value().size(), 3U);
@@ -26,7 +27,7 @@ TEST(ObdDtcs, LegacyThreeCodesPerMessageWithPadding) {
 
 TEST(ObdDtcs, CanCountIsHonoured) {
     const std::vector<EcuMessage> msgs{
-        {0x7E8, Bytes{0x47, 0x01, 0xC1, 0x00, 0x00, 0x00}}};  // 1 code + padding
+        {.ecu = 0x7E8, .data = Bytes{0x47, 0x01, 0xC1, 0x00, 0x00, 0x00}}};  // 1 code + padding
     const auto r = capo::obd::decode_dtcs(msgs, DtcKind::Pending, true);
     ASSERT_TRUE(r.ok());
     ASSERT_EQ(r.value().size(), 1U);
@@ -35,25 +36,27 @@ TEST(ObdDtcs, CanCountIsHonoured) {
 }
 
 TEST(ObdDtcs, DuplicatesAreMerged) {
-    const std::vector<EcuMessage> msgs{{0x10, Bytes{0x43, 0x01, 0x33, 0x01, 0x33, 0x00, 0x00}}};
+    const std::vector<EcuMessage> msgs{
+        {.ecu = 0x10, .data = Bytes{0x43, 0x01, 0x33, 0x01, 0x33, 0x00, 0x00}}};
     const auto r = capo::obd::decode_dtcs(msgs, DtcKind::Stored, false);
     ASSERT_TRUE(r.ok());
     EXPECT_EQ(r.value().size(), 1U);
 }
 
 TEST(ObdDtcs, NegativeAndWrongAnswers) {
-    const std::vector<EcuMessage> neg{{0x7E8, Bytes{0x7F, 0x03, 0x11}}};
+    const std::vector<EcuMessage> neg{{.ecu = 0x7E8, .data = Bytes{0x7F, 0x03, 0x11}}};
     EXPECT_EQ(capo::obd::decode_dtcs(neg, DtcKind::Stored, true).error().code,
               capo::ErrorCode::NegativeResponse);
-    const std::vector<EcuMessage> other{{0x7E8, Bytes{0x41, 0x00, 0x00}}};
+    const std::vector<EcuMessage> other{{.ecu = 0x7E8, .data = Bytes{0x41, 0x00, 0x00}}};
     EXPECT_FALSE(capo::obd::decode_dtcs(other, DtcKind::Stored, true).ok());
-    const std::vector<EcuMessage> odd{{0x10, Bytes{0x43, 0x01, 0x33, 0x01}}};
+    const std::vector<EcuMessage> odd{{.ecu = 0x10, .data = Bytes{0x43, 0x01, 0x33, 0x01}}};
     EXPECT_FALSE(capo::obd::decode_dtcs(odd, DtcKind::Stored, false).ok());
 }
 
 TEST(ObdPids, SupportedBitmap) {
     // BE 3F A8 13 -> 01 03 04 05 06 07 0B 0C 0D 0E 0F 10 11 13 15 1C 1F, and 20 (next range)
-    const std::vector<EcuMessage> msgs{{0x7E8, Bytes{0x41, 0x00, 0xBE, 0x3F, 0xA8, 0x13}}};
+    const std::vector<EcuMessage> msgs{
+        {.ecu = 0x7E8, .data = Bytes{0x41, 0x00, 0xBE, 0x3F, 0xA8, 0x13}}};
     std::vector<capo::obd::SupportedPids> out;
     std::vector<std::uint32_t> cont;
     capo::obd::decode_supported_pids(msgs, 0x00, out, cont);
@@ -65,7 +68,7 @@ TEST(ObdPids, SupportedBitmap) {
 
 double value_of(std::uint8_t pid, Bytes data) {
     data.insert(data.begin(), {0x41, pid});
-    const std::vector<EcuMessage> msgs{{0x7E8, data}};
+    const std::vector<EcuMessage> msgs{{.ecu = 0x7E8, .data = data}};
     const auto r = capo::obd::decode_pid(msgs, pid);
     return r.at(0).value.value();
 }
@@ -83,7 +86,7 @@ TEST(ObdPids, J1979Scalings) {
 }
 
 TEST(ObdPids, ShortAnswerHasNoValueButKeepsRawBytes) {
-    const std::vector<EcuMessage> msgs{{0x7E8, Bytes{0x41, 0x0C, 0x1A}}};
+    const std::vector<EcuMessage> msgs{{.ecu = 0x7E8, .data = Bytes{0x41, 0x0C, 0x1A}}};
     const auto r = capo::obd::decode_pid(msgs, 0x0C);
     ASSERT_EQ(r.size(), 1U);
     EXPECT_FALSE(r[0].value.has_value());
@@ -93,20 +96,20 @@ TEST(ObdPids, ShortAnswerHasNoValueButKeepsRawBytes) {
 TEST(ObdVin, LegacyFiveMessages) {
     // ISO 9141: 5 messages with sequence numbers, first one padded with zeros.
     const std::vector<EcuMessage> msgs{
-        {0x10, Bytes{0x49, 0x02, 0x02, 0x41, 0x41, 0x30, 0x35}},
-        {0x10, Bytes{0x49, 0x02, 0x01, 0x00, 0x00, 0x00, 0x39}},
-        {0x10, Bytes{0x49, 0x02, 0x03, 0x55, 0x37, 0x43, 0x50}},
-        {0x10, Bytes{0x49, 0x02, 0x04, 0x31, 0x32, 0x33, 0x34}},
-        {0x10, Bytes{0x49, 0x02, 0x05, 0x35, 0x36, 0x00, 0x00}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x02, 0x41, 0x41, 0x30, 0x35}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x01, 0x00, 0x00, 0x00, 0x39}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x03, 0x55, 0x37, 0x43, 0x50}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x04, 0x31, 0x32, 0x33, 0x34}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x05, 0x35, 0x36, 0x00, 0x00}},
     };
     // 9 AA05 U7CP 1234 56 -> only 15 chars: not a valid VIN, must be rejected.
     EXPECT_TRUE(capo::obd::decode_vin(msgs, false).empty());
     const std::vector<EcuMessage> good{
-        {0x10, Bytes{0x49, 0x02, 0x01, 0x00, 0x00, 0x00, 0x39}},
-        {0x10, Bytes{0x49, 0x02, 0x02, 0x42, 0x57, 0x41, 0x41}},
-        {0x10, Bytes{0x49, 0x02, 0x03, 0x30, 0x35, 0x55, 0x37}},
-        {0x10, Bytes{0x49, 0x02, 0x04, 0x43, 0x50, 0x31, 0x32}},
-        {0x10, Bytes{0x49, 0x02, 0x05, 0x33, 0x34, 0x35, 0x36}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x01, 0x00, 0x00, 0x00, 0x39}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x02, 0x42, 0x57, 0x41, 0x41}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x03, 0x30, 0x35, 0x55, 0x37}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x04, 0x43, 0x50, 0x31, 0x32}},
+        {.ecu = 0x10, .data = Bytes{0x49, 0x02, 0x05, 0x33, 0x34, 0x35, 0x36}},
     };
     const auto vin = capo::obd::decode_vin(good, false);
     ASSERT_EQ(vin.size(), 1U);
@@ -118,7 +121,7 @@ TEST(ObdVin, CalibrationIds) {
     for (const char c : std::string("0261S12345\0\0\0\0\0\0", 16)) {
         data.push_back(static_cast<std::uint8_t>(c));
     }
-    const std::vector<EcuMessage> msgs{{0x7E8, data}};
+    const std::vector<EcuMessage> msgs{{.ecu = 0x7E8, .data = data}};
     const auto ids = capo::obd::decode_text_items(msgs, 0x04, 16, true);
     ASSERT_EQ(ids.size(), 1U);
     EXPECT_EQ(ids[0].text, "0261S12345");

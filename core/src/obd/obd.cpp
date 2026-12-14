@@ -21,62 +21,232 @@ double a(std::span<const std::uint8_t> d) { return static_cast<double>(d[0]); }
 
 // SAE J1979 / ISO 15031-5 scalings. Only PIDs whose formula is unambiguous.
 constexpr std::array<PidDefinition, 44> kPids{{
-    {0x04, 1, "Carga calculada do motor", "%", [](auto d) { return a(d) * 100.0 / 255.0; }},
-    {0x05, 1, "Temperatura do líquido de arrefecimento", "°C", [](auto d) { return a(d) - 40.0; }},
-    {0x06, 1, "Correção de combustível curto prazo (banco 1)", "%",
-     [](auto d) { return a(d) * 100.0 / 128.0 - 100.0; }},
-    {0x07, 1, "Correção de combustível longo prazo (banco 1)", "%",
-     [](auto d) { return a(d) * 100.0 / 128.0 - 100.0; }},
-    {0x08, 1, "Correção de combustível curto prazo (banco 2)", "%",
-     [](auto d) { return a(d) * 100.0 / 128.0 - 100.0; }},
-    {0x09, 1, "Correção de combustível longo prazo (banco 2)", "%",
-     [](auto d) { return a(d) * 100.0 / 128.0 - 100.0; }},
-    {0x0A, 1, "Pressão de combustível", "kPa", [](auto d) { return a(d) * 3.0; }},
-    {0x0B, 1, "Pressão absoluta do coletor (MAP)", "kPa", [](auto d) { return a(d); }},
-    {0x0C, 2, "Rotação do motor", "rpm", [](auto d) { return word(d) / 4.0; }},
-    {0x0D, 1, "Velocidade do veículo", "km/h", [](auto d) { return a(d); }},
-    {0x0E, 1, "Avanço de ignição", "°", [](auto d) { return a(d) / 2.0 - 64.0; }},
-    {0x0F, 1, "Temperatura do ar de admissão", "°C", [](auto d) { return a(d) - 40.0; }},
-    {0x10, 2, "Fluxo de ar (MAF)", "g/s", [](auto d) { return word(d) / 100.0; }},
-    {0x11, 1, "Posição da borboleta", "%", [](auto d) { return a(d) * 100.0 / 255.0; }},
-    {0x14, 2, "Sonda lambda B1S1 (tensão)", "V", [](auto d) { return a(d) / 200.0; }},
-    {0x15, 2, "Sonda lambda B1S2 (tensão)", "V", [](auto d) { return a(d) / 200.0; }},
-    {0x16, 2, "Sonda lambda B1S3 (tensão)", "V", [](auto d) { return a(d) / 200.0; }},
-    {0x17, 2, "Sonda lambda B1S4 (tensão)", "V", [](auto d) { return a(d) / 200.0; }},
-    {0x18, 2, "Sonda lambda B2S1 (tensão)", "V", [](auto d) { return a(d) / 200.0; }},
-    {0x19, 2, "Sonda lambda B2S2 (tensão)", "V", [](auto d) { return a(d) / 200.0; }},
-    {0x1F, 2, "Tempo desde a partida", "s", [](auto d) { return word(d); }},
-    {0x21, 2, "Distância percorrida com a MIL acesa", "km", [](auto d) { return word(d); }},
-    {0x22, 2, "Pressão do rail (relativa ao vácuo)", "kPa", [](auto d) { return word(d) * 0.079; }},
-    {0x23, 2, "Pressão do rail de combustível", "kPa", [](auto d) { return word(d) * 10.0; }},
-    {0x2C, 1, "EGR comandada", "%", [](auto d) { return a(d) * 100.0 / 255.0; }},
-    {0x2E, 1, "Purga do canister comandada", "%", [](auto d) { return a(d) * 100.0 / 255.0; }},
-    {0x2F, 1, "Nível de combustível", "%", [](auto d) { return a(d) * 100.0 / 255.0; }},
-    {0x30, 1, "Aquecimentos desde a limpeza dos códigos", "", [](auto d) { return a(d); }},
-    {0x31, 2, "Distância desde a limpeza dos códigos", "km", [](auto d) { return word(d); }},
-    {0x33, 1, "Pressão barométrica", "kPa", [](auto d) { return a(d); }},
-    {0x3C, 2, "Temperatura do catalisador B1S1", "°C",
-     [](auto d) { return word(d) / 10.0 - 40.0; }},
-    {0x3D, 2, "Temperatura do catalisador B2S1", "°C",
-     [](auto d) { return word(d) / 10.0 - 40.0; }},
-    {0x42, 2, "Tensão do módulo de controle", "V", [](auto d) { return word(d) / 1000.0; }},
-    {0x43, 2, "Carga absoluta", "%", [](auto d) { return word(d) * 100.0 / 255.0; }},
-    {0x44, 2, "Lambda comandada", "λ", [](auto d) { return word(d) * 2.0 / 65536.0; }},
-    {0x45, 1, "Posição relativa da borboleta", "%", [](auto d) { return a(d) * 100.0 / 255.0; }},
-    {0x46, 1, "Temperatura ambiente", "°C", [](auto d) { return a(d) - 40.0; }},
-    {0x49, 1, "Posição do pedal do acelerador D", "%", [](auto d) { return a(d) * 100.0 / 255.0; }},
-    {0x4C, 1, "Atuador da borboleta comandado", "%", [](auto d) { return a(d) * 100.0 / 255.0; }},
-    {0x4D, 2, "Tempo com a MIL acesa", "min", [](auto d) { return word(d); }},
-    {0x4E, 2, "Tempo desde a limpeza dos códigos", "min", [](auto d) { return word(d); }},
-    {0x5C, 1, "Temperatura do óleo do motor", "°C", [](auto d) { return a(d) - 40.0; }},
-    {0x5E, 2, "Consumo de combustível do motor", "L/h", [](auto d) { return word(d) / 20.0; }},
-    {0xA6, 4, "Odômetro (informado pela ECU)", "km",
-     [](auto d) {
-         const auto v = (static_cast<std::uint32_t>(d[0]) << 24U) |
-                        (static_cast<std::uint32_t>(d[1]) << 16U) |
-                        (static_cast<std::uint32_t>(d[2]) << 8U) | d[3];
-         return static_cast<double>(v) / 10.0;
-     }},
+    {.pid = 0x04,
+     .length = 1,
+     .name_pt = "Carga calculada do motor",
+     .unit = "%",
+     .decode = [](auto d) { return a(d) * 100.0 / 255.0; }},
+    {.pid = 0x05,
+     .length = 1,
+     .name_pt = "Temperatura do líquido de arrefecimento",
+     .unit = "°C",
+     .decode = [](auto d) { return a(d) - 40.0; }},
+    {.pid = 0x06,
+     .length = 1,
+     .name_pt = "Correção de combustível curto prazo (banco 1)",
+     .unit = "%",
+     .decode = [](auto d) { return (a(d) * 100.0 / 128.0) - 100.0; }},
+    {.pid = 0x07,
+     .length = 1,
+     .name_pt = "Correção de combustível longo prazo (banco 1)",
+     .unit = "%",
+     .decode = [](auto d) { return (a(d) * 100.0 / 128.0) - 100.0; }},
+    {.pid = 0x08,
+     .length = 1,
+     .name_pt = "Correção de combustível curto prazo (banco 2)",
+     .unit = "%",
+     .decode = [](auto d) { return (a(d) * 100.0 / 128.0) - 100.0; }},
+    {.pid = 0x09,
+     .length = 1,
+     .name_pt = "Correção de combustível longo prazo (banco 2)",
+     .unit = "%",
+     .decode = [](auto d) { return (a(d) * 100.0 / 128.0) - 100.0; }},
+    {.pid = 0x0A,
+     .length = 1,
+     .name_pt = "Pressão de combustível",
+     .unit = "kPa",
+     .decode = [](auto d) { return a(d) * 3.0; }},
+    {.pid = 0x0B,
+     .length = 1,
+     .name_pt = "Pressão absoluta do coletor (MAP)",
+     .unit = "kPa",
+     .decode = [](auto d) { return a(d); }},
+    {.pid = 0x0C,
+     .length = 2,
+     .name_pt = "Rotação do motor",
+     .unit = "rpm",
+     .decode = [](auto d) { return word(d) / 4.0; }},
+    {.pid = 0x0D,
+     .length = 1,
+     .name_pt = "Velocidade do veículo",
+     .unit = "km/h",
+     .decode = [](auto d) { return a(d); }},
+    {.pid = 0x0E,
+     .length = 1,
+     .name_pt = "Avanço de ignição",
+     .unit = "°",
+     .decode = [](auto d) { return (a(d) / 2.0) - 64.0; }},
+    {.pid = 0x0F,
+     .length = 1,
+     .name_pt = "Temperatura do ar de admissão",
+     .unit = "°C",
+     .decode = [](auto d) { return a(d) - 40.0; }},
+    {.pid = 0x10,
+     .length = 2,
+     .name_pt = "Fluxo de ar (MAF)",
+     .unit = "g/s",
+     .decode = [](auto d) { return word(d) / 100.0; }},
+    {.pid = 0x11,
+     .length = 1,
+     .name_pt = "Posição da borboleta",
+     .unit = "%",
+     .decode = [](auto d) { return a(d) * 100.0 / 255.0; }},
+    {.pid = 0x14,
+     .length = 2,
+     .name_pt = "Sonda lambda B1S1 (tensão)",
+     .unit = "V",
+     .decode = [](auto d) { return a(d) / 200.0; }},
+    {.pid = 0x15,
+     .length = 2,
+     .name_pt = "Sonda lambda B1S2 (tensão)",
+     .unit = "V",
+     .decode = [](auto d) { return a(d) / 200.0; }},
+    {.pid = 0x16,
+     .length = 2,
+     .name_pt = "Sonda lambda B1S3 (tensão)",
+     .unit = "V",
+     .decode = [](auto d) { return a(d) / 200.0; }},
+    {.pid = 0x17,
+     .length = 2,
+     .name_pt = "Sonda lambda B1S4 (tensão)",
+     .unit = "V",
+     .decode = [](auto d) { return a(d) / 200.0; }},
+    {.pid = 0x18,
+     .length = 2,
+     .name_pt = "Sonda lambda B2S1 (tensão)",
+     .unit = "V",
+     .decode = [](auto d) { return a(d) / 200.0; }},
+    {.pid = 0x19,
+     .length = 2,
+     .name_pt = "Sonda lambda B2S2 (tensão)",
+     .unit = "V",
+     .decode = [](auto d) { return a(d) / 200.0; }},
+    {.pid = 0x1F,
+     .length = 2,
+     .name_pt = "Tempo desde a partida",
+     .unit = "s",
+     .decode = [](auto d) { return word(d); }},
+    {.pid = 0x21,
+     .length = 2,
+     .name_pt = "Distância percorrida com a MIL acesa",
+     .unit = "km",
+     .decode = [](auto d) { return word(d); }},
+    {.pid = 0x22,
+     .length = 2,
+     .name_pt = "Pressão do rail (relativa ao vácuo)",
+     .unit = "kPa",
+     .decode = [](auto d) { return word(d) * 0.079; }},
+    {.pid = 0x23,
+     .length = 2,
+     .name_pt = "Pressão do rail de combustível",
+     .unit = "kPa",
+     .decode = [](auto d) { return word(d) * 10.0; }},
+    {.pid = 0x2C,
+     .length = 1,
+     .name_pt = "EGR comandada",
+     .unit = "%",
+     .decode = [](auto d) { return a(d) * 100.0 / 255.0; }},
+    {.pid = 0x2E,
+     .length = 1,
+     .name_pt = "Purga do canister comandada",
+     .unit = "%",
+     .decode = [](auto d) { return a(d) * 100.0 / 255.0; }},
+    {.pid = 0x2F,
+     .length = 1,
+     .name_pt = "Nível de combustível",
+     .unit = "%",
+     .decode = [](auto d) { return a(d) * 100.0 / 255.0; }},
+    {.pid = 0x30,
+     .length = 1,
+     .name_pt = "Aquecimentos desde a limpeza dos códigos",
+     .unit = "",
+     .decode = [](auto d) { return a(d); }},
+    {.pid = 0x31,
+     .length = 2,
+     .name_pt = "Distância desde a limpeza dos códigos",
+     .unit = "km",
+     .decode = [](auto d) { return word(d); }},
+    {.pid = 0x33,
+     .length = 1,
+     .name_pt = "Pressão barométrica",
+     .unit = "kPa",
+     .decode = [](auto d) { return a(d); }},
+    {.pid = 0x3C,
+     .length = 2,
+     .name_pt = "Temperatura do catalisador B1S1",
+     .unit = "°C",
+     .decode = [](auto d) { return (word(d) / 10.0) - 40.0; }},
+    {.pid = 0x3D,
+     .length = 2,
+     .name_pt = "Temperatura do catalisador B2S1",
+     .unit = "°C",
+     .decode = [](auto d) { return (word(d) / 10.0) - 40.0; }},
+    {.pid = 0x42,
+     .length = 2,
+     .name_pt = "Tensão do módulo de controle",
+     .unit = "V",
+     .decode = [](auto d) { return word(d) / 1000.0; }},
+    {.pid = 0x43,
+     .length = 2,
+     .name_pt = "Carga absoluta",
+     .unit = "%",
+     .decode = [](auto d) { return word(d) * 100.0 / 255.0; }},
+    {.pid = 0x44,
+     .length = 2,
+     .name_pt = "Lambda comandada",
+     .unit = "λ",
+     .decode = [](auto d) { return word(d) * 2.0 / 65536.0; }},
+    {.pid = 0x45,
+     .length = 1,
+     .name_pt = "Posição relativa da borboleta",
+     .unit = "%",
+     .decode = [](auto d) { return a(d) * 100.0 / 255.0; }},
+    {.pid = 0x46,
+     .length = 1,
+     .name_pt = "Temperatura ambiente",
+     .unit = "°C",
+     .decode = [](auto d) { return a(d) - 40.0; }},
+    {.pid = 0x49,
+     .length = 1,
+     .name_pt = "Posição do pedal do acelerador D",
+     .unit = "%",
+     .decode = [](auto d) { return a(d) * 100.0 / 255.0; }},
+    {.pid = 0x4C,
+     .length = 1,
+     .name_pt = "Atuador da borboleta comandado",
+     .unit = "%",
+     .decode = [](auto d) { return a(d) * 100.0 / 255.0; }},
+    {.pid = 0x4D,
+     .length = 2,
+     .name_pt = "Tempo com a MIL acesa",
+     .unit = "min",
+     .decode = [](auto d) { return word(d); }},
+    {.pid = 0x4E,
+     .length = 2,
+     .name_pt = "Tempo desde a limpeza dos códigos",
+     .unit = "min",
+     .decode = [](auto d) { return word(d); }},
+    {.pid = 0x5C,
+     .length = 1,
+     .name_pt = "Temperatura do óleo do motor",
+     .unit = "°C",
+     .decode = [](auto d) { return a(d) - 40.0; }},
+    {.pid = 0x5E,
+     .length = 2,
+     .name_pt = "Consumo de combustível do motor",
+     .unit = "L/h",
+     .decode = [](auto d) { return word(d) / 20.0; }},
+    {.pid = 0xA6,
+     .length = 4,
+     .name_pt = "Odômetro (informado pela ECU)",
+     .unit = "km",
+     .decode =
+         [](auto d) {
+             const auto v = (static_cast<std::uint32_t>(d[0]) << 24U) |
+                            (static_cast<std::uint32_t>(d[1]) << 16U) |
+                            (static_cast<std::uint32_t>(d[2]) << 8U) | d[3];
+             return static_cast<double>(v) / 10.0;
+         }},
 }};
 
 bool vin_char(char c) {
@@ -125,6 +295,41 @@ std::string printable(std::span<const std::uint8_t> bytes) {
     return begin == std::string::npos ? std::string{} : s.substr(begin);
 }
 
+// Appends the codes of one positive DTC answer. CAN answers carry a count
+// byte after the service byte; K-line/J1850 answers are padded with 00 00.
+Status decode_dtc_message(const EcuMessage& m, DtcKind kind, bool can, std::vector<EcuDtc>& out) {
+    std::size_t first = 1;
+    std::size_t end = m.data.size();
+    if (can) {
+        if (m.data.size() < 2) {
+            return make_error(ErrorCode::UnexpectedResponse, "DTC answer without count");
+        }
+        first = 2;
+        end = std::min(m.data.size(), first + (static_cast<std::size_t>(m.data[1]) * 2));
+    }
+    if ((end - first) % 2 != 0) {
+        return make_error(ErrorCode::UnexpectedResponse, "odd DTC byte count");
+    }
+    for (std::size_t i = first; i + 1 < end; i += 2) {
+        if (auto code = dtc::Dtc::from_bytes(m.data[i], m.data[i + 1])) {
+            out.push_back({.ecu = m.ecu, .code = *code, .kind = kind});
+        }
+    }
+    return Ok{};
+}
+
+// Some ECUs repeat a code in several messages: keep each code once per ECU.
+std::vector<EcuDtc> unique_per_ecu(const std::vector<EcuDtc>& dtcs) {
+    std::vector<EcuDtc> unique;
+    for (const auto& d : dtcs) {
+        if (std::ranges::none_of(
+                unique, [&](const EcuDtc& u) { return u.ecu == d.ecu && u.code == d.code; })) {
+            unique.push_back(d);
+        }
+    }
+    return unique;
+}
+
 }  // namespace
 
 std::uint8_t service_for(DtcKind kind) noexcept {
@@ -167,22 +372,8 @@ Result<std::vector<EcuDtc>> decode_dtcs(std::span<const EcuMessage> messages, Dt
             continue;
         }
         any_positive = true;
-        std::size_t first = 1;
-        std::size_t end = m.data.size();
-        if (can) {
-            if (m.data.size() < 2) {
-                return make_error(ErrorCode::UnexpectedResponse, "DTC answer without count");
-            }
-            first = 2;
-            end = std::min(m.data.size(), first + static_cast<std::size_t>(m.data[1]) * 2);
-        }
-        if ((end - first) % 2 != 0) {
-            return make_error(ErrorCode::UnexpectedResponse, "odd DTC byte count");
-        }
-        for (std::size_t i = first; i + 1 < end; i += 2) {
-            if (auto code = dtc::Dtc::from_bytes(m.data[i], m.data[i + 1])) {
-                out.push_back({.ecu = m.ecu, .code = *code, .kind = kind});
-            }
+        if (auto s = decode_dtc_message(m, kind, can, out); !s) {
+            return std::move(s).error();
         }
     }
     if (!any_positive && any_negative) {
@@ -191,15 +382,7 @@ Result<std::vector<EcuDtc>> decode_dtcs(std::span<const EcuMessage> messages, Dt
     if (!any_positive) {
         return make_error(ErrorCode::UnexpectedResponse, "no DTC answer");
     }
-    // Some ECUs repeat a code in several messages: keep each code once per ECU.
-    std::vector<EcuDtc> unique;
-    for (const auto& d : out) {
-        if (std::ranges::none_of(
-                unique, [&](const EcuDtc& u) { return u.ecu == d.ecu && u.code == d.code; })) {
-            unique.push_back(d);
-        }
-    }
-    return unique;
+    return unique_per_ecu(out);
 }
 
 Result<std::vector<EcuDtc>> read_dtcs(elm327::Elm327& elm, DtcKind kind) {
@@ -359,7 +542,7 @@ std::vector<EcuText> decode_text_items(std::span<const EcuMessage> messages, std
     }
     for (auto& [ecu, bytes] : collect_service09(messages, pid, can)) {
         for (std::size_t i = 0; i + item_size <= bytes.size(); i += item_size) {
-            const std::span<const std::uint8_t> item(bytes.data() + i, item_size);
+            const auto item = std::span<const std::uint8_t>(bytes).subspan(i, item_size);
             auto text = printable(item);
             if (!text.empty()) {
                 out.push_back({.ecu = ecu,
