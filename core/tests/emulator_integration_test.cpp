@@ -10,14 +10,29 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cstddef>
 #include <cstdlib>
+#include <memory>
 #include <string>
 
 namespace {
 
 std::string endpoint() {
-    const char* e = std::getenv("MDN_SCAN_OBD_ENDPOINT");  // NOLINT(concurrency-mt-unsafe)
+    constexpr const char* kName = "MDN_SCAN_OBD_ENDPOINT";
+#ifdef _WIN32
+    // MSVC deprecates getenv (C4996, an error under /sdl /WX): the pointer it
+    // returns can be invalidated by another thread. _dupenv_s returns a copy.
+    char* raw = nullptr;
+    std::size_t size = 0;
+    if (_dupenv_s(&raw, &size, kName) != 0 || raw == nullptr) {
+        return {};
+    }
+    const std::unique_ptr<char, decltype(&std::free)> copy(raw, &std::free);
+    return std::string(copy.get());
+#else
+    const char* e = std::getenv(kName);  // NOLINT(concurrency-mt-unsafe)
     return e == nullptr ? std::string{} : std::string(e);
+#endif
 }
 
 TEST(EmulatorIntegration, FullScan) {
