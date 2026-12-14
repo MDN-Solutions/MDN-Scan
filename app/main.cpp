@@ -154,18 +154,27 @@ bool apply_option(std::string_view name, std::string_view v, Args& a, std::strin
     return true;
 }
 
+// Takes the first argument off `rest`. `rest` must not be empty.
+std::string_view take(std::span<char*>& rest) {
+    const std::string_view arg = rest.front();
+    rest = rest.subspan(1);
+    return arg;
+}
+
 std::optional<Args> parse_args(std::span<char*> argv, std::string& error) {
     Args a;
-    for (std::size_t i = 1; i < argv.size(); ++i) {
-        const std::string_view arg = argv[i];
+    // argv[0] is the program name (absent when argc is 0).
+    auto rest = argv.empty() ? argv : argv.subspan(1);
+    while (!rest.empty()) {
+        const std::string_view arg = take(rest);
         if (arg == "--json") {
             a.json = true;
         } else if (std::ranges::find(kValueOptions, arg) != kValueOptions.end()) {
-            if (i + 1 >= argv.size()) {
+            if (rest.empty()) {
                 error = std::string(arg) + " precisa de um valor";
                 return std::nullopt;
             }
-            if (!apply_option(arg, argv[++i], a, error)) {
+            if (!apply_option(arg, take(rest), a, error)) {
                 return std::nullopt;
             }
         } else if (!arg.starts_with('-') && a.command.empty()) {
