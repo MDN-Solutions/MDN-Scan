@@ -8,6 +8,8 @@ namespace {
 
 using capo::diag::ScanReport;
 using capo::diag::to_json;
+using capo::dtc::CodeOrigin;
+using capo::obd::DtcKind;
 
 // Adapter-supplied text (identity, status lines) is untrusted: the JSON must
 // stay valid UTF-8 whatever bytes the adapter sends, or the data library
@@ -60,6 +62,70 @@ TEST(ScanJson, WarningsAreSanitisedToo) {
     r.warnings.emplace_back("DTC Pendente: BusError (CAN ERROR \x91)");
     const auto json = to_json(r);
     EXPECT_NE(json.find(R"j("DTC Pendente: BusError (CAN ERROR \ufffd)")j"), std::string::npos);
+}
+
+// Every field of a full report, in the order the data library reads them
+// (ext-data/src/scan_json.rs). Guards the layout against refactoring.
+ScanReport full_report() {
+    ScanReport r;
+    r.started_at = "2026-12-14T10:00:00Z";
+    r.finished_at = "2026-12-14T10:00:09Z";
+    r.transport = "127.0.0.1:35000";
+    r.adapter_identity = "ELM327 v1.5";
+    r.adapter_description = "OBDII to RS232 Interpreter";
+    r.battery_voltage = 12.6;
+    r.protocol = "ISO 15765-4 CAN (11 bits, 500 kbaud)";
+    r.vin = "9BWZZZ377VT004251";
+    r.vin_info = capo::vehicle::VinInfo{};
+    r.vin_info->wmi = "9BW";
+    r.vin_info->manufacturer = "Volkswagen do Brasil";
+    r.vin_info->country = "Brasil";
+    r.vin_info->model_year = 2027;
+    r.vin_info->model_year_alternative = 1997;
+    r.mil_on = true;
+    r.dtc_count_reported = 2;
+    r.dtcs.push_back({.ecu = "7E8",
+                      .code = "P0133",
+                      .kind = DtcKind::Stored,
+                      .origin = CodeOrigin::Generic,
+                      .description = "Sonda lenta"});
+    r.dtcs.push_back({.ecu = "7E9",
+                      .code = "P1234",
+                      .kind = DtcKind::Pending,
+                      .origin = CodeOrigin::ManufacturerSpecific,
+                      .description = std::nullopt});
+    capo::diag::Reading rd;
+    rd.ecu = "7E8";
+    rd.service = 1;
+    rd.pid = 0x0C;
+    rd.name = "Rotação do motor";
+    rd.unit = "rpm";
+    rd.value = 812.5;
+    rd.raw_hex = "0C B2";
+    r.readings.push_back(rd);
+    rd.pid = 0x99;
+    rd.name = "";
+    rd.unit = "";
+    rd.value = std::nullopt;
+    rd.raw_hex = "01";
+    r.readings.push_back(rd);
+    r.ecu_info.push_back({"7E8", "vin", "9BWZZZ377VT004251", "01 39"});
+    r.ecu_info.push_back({"7E8", "supported_pids_01", "0C 0D", {}});
+    r.warnings.emplace_back("PID 42: NoData");
+    r.warnings.emplace_back("status MIL (01 01): Timeout");
+    return r;
+}
+
+TEST(ScanJson, FullReportLayout) {
+    EXPECT_EQ(
+        to_json(full_report()),
+        R"json({"started_at":"2026-12-14T10:00:00Z","finished_at":"2026-12-14T10:00:09Z","transport":"127.0.0.1:35000","adapter_identity":"ELM327 v1.5","adapter_description":"OBDII to RS232 Interpreter","battery_voltage":12.6,"protocol":"ISO 15765-4 CAN (11 bits, 500 kbaud)","vin":"9BWZZZ377VT004251","vin_info":{"wmi":"9BW","manufacturer":"Volkswagen do Brasil","country":"Brasil","model_year":2027,"model_year_alternative":1997},"mil_on":true,"dtc_count_reported":2,"dtcs":[{"ecu":"7E8","code":"P0133","kind":"stored","origin":"generic","description":"Sonda lenta"},{"ecu":"7E9","code":"P1234","kind":"pending","origin":"manufacturer","description":null}],"readings":[{"ecu":"7E8","service":1,"pid":12,"name":"Rotação do motor","unit":"rpm","value":812.5,"raw_hex":"0C B2"},{"ecu":"7E8","service":1,"pid":153,"name":"","unit":"","value":null,"raw_hex":"01"}],"ecu_info":[{"ecu":"7E8","key":"vin","value":"9BWZZZ377VT004251","raw_hex":"01 39"},{"ecu":"7E8","key":"supported_pids_01","value":"0C 0D","raw_hex":""}],"warnings":["PID 42: NoData","status MIL (01 01): Timeout"]})json");
+}
+
+TEST(ScanJson, EmptyReportUsesNullsAndEmptyLists) {
+    EXPECT_EQ(
+        to_json(ScanReport{}),
+        R"json({"started_at":"","finished_at":"","transport":"","adapter_identity":"","adapter_description":"","battery_voltage":null,"protocol":"","vin":null,"vin_info":null,"mil_on":null,"dtc_count_reported":0,"dtcs":[],"readings":[],"ecu_info":[],"warnings":[]})json");
 }
 
 }  // namespace
