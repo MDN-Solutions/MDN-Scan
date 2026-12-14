@@ -52,6 +52,26 @@ TEST(ScanJson, ReplacesOverlongAndSurrogateEncodings) {
         std::string::npos);
 }
 
+// json_string() consumes the input in steps of different sizes: one escaped
+// ASCII byte, a whole multi-byte character, or one maximal ill-formed subpart.
+// Interleaving them checks that no byte is skipped or emitted twice.
+TEST(ScanJson, InterleavesAsciiValidAndInvalidSequences) {
+    const auto json = json_with_identity(
+        "\""                // escaped quote
+        "\xC3\xA7"          // ç
+        "\xE2\x82"          // € cut short by the next byte: one U+FFFD
+        "\""                // escaped quote right after it
+        "\xF0\x9F\x9A\x97"  // U+1F697, 4 bytes
+        "\x80"              // stray continuation byte
+        "\\"                // escaped backslash
+        "\xE2\x82\xAC"      // €
+        "\n"                // escaped newline
+        "\xF0\x9F\x9A");    // truncated at the end: one U+FFFD
+    EXPECT_NE(json.find(R"j("adapter_identity":"\"ç\ufffd\"🚗\ufffd\\€\n\ufffd")j"),
+              std::string::npos)
+        << json;
+}
+
 TEST(ScanJson, EscapesControlCharacters) {
     const auto json = json_with_identity(std::string("A\"B\\C\x01"));
     EXPECT_NE(json.find(R"("adapter_identity":"A\"B\\C\u0001")"), std::string::npos);

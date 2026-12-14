@@ -4,7 +4,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -144,6 +147,53 @@ TEST(VinDecode, BrazilianVehicles) {
     EXPECT_TRUE(unknown->manufacturer.empty());
     EXPECT_FALSE(capo::vehicle::decode_vin("9BWAA05U7CP12345", 2026).has_value());
     EXPECT_FALSE(capo::vehicle::decode_vin("9BWAA05U7CP12345O", 2026).has_value());
+}
+
+// find_pid must not depend on how a standard library implements std::array
+// iterators (pointers in libstdc++/libc++, classes in MSVC's STL).
+TEST(ObdPids, FindPidReturnsTheTableEntry) {
+    const auto defs = capo::obd::pid_definitions();
+    ASSERT_FALSE(defs.empty());
+    for (const auto& def : defs) {
+        EXPECT_EQ(capo::obd::find_pid(def.pid), &def) << "PID " << int{def.pid};
+    }
+    for (int pid = 0; pid <= 0xFF; ++pid) {
+        const auto p = static_cast<std::uint8_t>(pid);
+        if (std::ranges::none_of(defs, [p](const auto& d) { return d.pid == p; })) {
+            EXPECT_EQ(capo::obd::find_pid(p), nullptr) << "PID " << pid;
+        }
+    }
+}
+
+// Service 09 PID 02 over CAN: one ISO-TP message, "49 02 01" then the text.
+std::vector<EcuMessage> can_vin(std::string_view text) {
+    Bytes data{0x49, 0x02, 0x01};
+    for (const char c : text) {
+        data.push_back(static_cast<std::uint8_t>(c));
+    }
+    return {{.ecu = 0x7E8, .data = data}};
+}
+
+// ISO 3779: digits and capital letters except I, O and Q. Any other byte in a
+// VIN position rejects the answer (decode_vin uses vehicle::is_valid_vin).
+TEST(ObdVin, AcceptsOnlyVinCharacters) {
+    const std::string valid = "9BWAA05U7CP123456";
+    for (int b = 1; b <= 0xFF; ++b) {
+        std::string vin = valid;
+        vin[10] = static_cast<char>(b);
+        const bool allowed =
+            (b >= '0' && b <= '9') || (b >= 'A' && b <= 'Z' && b != 'I' && b != 'O' && b != 'Q');
+        EXPECT_EQ(capo::obd::decode_vin(can_vin(vin), true).size(), allowed ? 1U : 0U)
+            << "byte " << b;
+    }
+}
+
+TEST(ObdVin, KeepsTheLast17CharactersAndRejectsShortAnswers) {
+    const auto longer = capo::obd::decode_vin(can_vin("X9BWAA05U7CP123456"), true);
+    ASSERT_EQ(longer.size(), 1U);
+    EXPECT_EQ(longer[0].text, "9BWAA05U7CP123456");
+    EXPECT_TRUE(capo::obd::decode_vin(can_vin("9BWAA05U7CP12345"), true).empty());
+    EXPECT_TRUE(capo::obd::decode_vin(can_vin("9bwaa05u7cp123456"), true).empty());
 }
 
 }  // namespace
