@@ -5,7 +5,8 @@ members = ["ext-data"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+# gdext 0.4 (api-4-5), used by ext-data, requires Rust 1.87.
+rust-version = "1.87"
 publish = false
 repository = "https://github.com/MDN-Solutions/MDN-Scan"
 
