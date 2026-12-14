@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(MdnScan VERSION 0.1.0 LANGUAGES CXX) # x-release-please-version
+project(MdnScan VERSION 0.2.0 LANGUAGES CXX) # x-release-please-version
 
 set(PROJECT_DESCRIPTION "Offline automotive diagnostic scanner with a 3D vehicle view")
 set(PROJECT_HOMEPAGE_URL "https://github.com/MDN-Solutions/MDN-Scan")
