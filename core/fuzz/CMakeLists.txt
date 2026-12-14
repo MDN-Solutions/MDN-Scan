@@ -7,3 +7,7 @@
 #     LIBRARIES capo::core)
 #
 # Seeds: core/fuzz/corpus/<name>/. See cmake/MdnScanFuzzing.cmake.
+
+mdn_scan_add_fuzzer(elm327_response
+  SOURCES elm327_response_fuzzer.cpp
+  LIBRARIES capo::core)

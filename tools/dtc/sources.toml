@@ -1,0 +1,52 @@
+# Fontes de referência da base de DTCs (tools/dtc/generic_dtc_ptbr.tsv).
+# A coluna "fontes" do TSV usa os ids abaixo. Nenhum dado destas fontes é
+# embutido no app: elas servem só para validar o significado de cada código.
+# A referência oficial (SAE J2012-DA) não foi consultada; ver README.md.
+
+[sources.obdex]
+name = "foerbsnavi/OBDex"
+url = "https://github.com/foerbsnavi/OBDex"
+commit = "9ba1ffa095f3140d9e21b985b322ddea3134bb60"
+license = "Dados CC0-1.0, código MIT"
+role = "Referência principal: título atual da J2012, revisado por código com fontes CARB/montadoras"
+files = [
+  { path = "data/generic/P0xxx_enriched.yaml", sha256 = "b3aaf435b442ae0517e80da983d9cc0f0a98dd060d02487b417e6e7aa8ff5751" },
+  { path = "data/generic/P2xxx_enriched.yaml", sha256 = "aceeccaf838e23539077fe0eea06b94d399474d844af1b2ac18cc86119a446a6" },
+  { path = "data/generic/C0xxx_enriched.yaml", sha256 = "70a08cacade9ebc2229bde582827732f46d44af17ad26a62a588196b87f0e067" },
+  { path = "data/generic/U0xxx_enriched.yaml", sha256 = "83a88aed8025c60bbaf7ad0846b4069f152aee110580c71a2506e244aab8c3d9" },
+]
+
+[sources.wal33d]
+name = "Wal33D/dtc-database"
+url = "https://github.com/Wal33D/dtc-database"
+commit = "04c43d72e7db7197658b6f72fe582c5076d9eee8"
+license = "MIT"
+role = "Confirmação independente (inclui códigos hexadecimais)"
+files = [
+  { path = "data/source-data/p_codes.txt", sha256 = "1e51ce1f30da167e8bd44066fbdc26b516742c7cdec4f2e8948ae6b4fdb45aa2" },
+  { path = "data/source-data/c_codes.txt", sha256 = "e831ef7b16cbaf0cb27a779cdf5b64c34643ae68e82e4df38c292aa7da5b7853" },
+  { path = "data/source-data/u_codes.txt", sha256 = "07f4b56500ec2038b9b06b4033af300c9a5450d95ff05eb01de36734ed13faae" },
+  # Consultados para C0035/C0040/C0045 (sem ocorrência desses códigos):
+  { path = "data/source-data/gm_codes.txt", sha256 = "6a5f0d294d08c243e172bcf99cf43b08c36d8e7e804271f5dc380f24942a2d24" },
+  { path = "data/source-data/chevy_codes.txt", sha256 = "1445fa28d4f4fd4e5b75227c19c6a8deda8f9350fe6fc4718368a124fb9ccfa8" },
+]
+
+[sources.python-obd]
+name = "brendan-w/python-OBD"
+url = "https://github.com/brendan-w/python-OBD"
+commit = "a378bdd81d58c67d08050e4244173a9a7dbda73d"
+license = "GPL-2.0 (usado só para conferência; nada é copiado)"
+role = "Conferência com revisão antiga da J2012 (sem qualificadores de banco/sensor)"
+files = [
+  { path = "obd/codes.py", sha256 = "926e454460e1af1c570050485f4f9d2b959adc24a861fbf2dbc020b332ef4f8e" },
+]
+
+# Avaliada e descartada (faixas desalinhadas); não pode ser citada no TSV.
+[discarded.mytrile]
+name = "mytrile/obd-trouble-codes"
+url = "https://github.com/mytrile/obd-trouble-codes"
+commit = "24e3ca8b9e66ab9c5e3d171bf8480e4509c38563"
+reason = "Descrições deslocadas em relação aos códigos em várias faixas"
+files = [
+  { path = "obd-trouble-codes.csv", sha256 = "cb741cef5bb74768c1409f8aad30b9470468f382428fda4f319fda13e1ed46ba" },
+]

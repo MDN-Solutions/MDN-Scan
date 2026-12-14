@@ -32,8 +32,10 @@ from Olinda, Brazil.
 
 ## Features
 
-- **Read and clear codes:** stored, pending and permanent DTCs (OBD-II Modes
-  03, 07, 0A and 04), with confirmation and an audit log before clearing.
+- **Read codes:** stored, pending and permanent DTCs (OBD-II Modes 03, 07 and
+  0A), with offline pt-BR descriptions. Clearing codes (Mode 04), with
+  confirmation and an audit log, is planned: the current build is read-only and
+  refuses every service that writes to the vehicle.
 - **3D vehicle view:** orbit camera, X-ray mode and exploded view by system;
   click a part to see its details.
 - **Live data:** real-time sensor readings (PIDs).
@@ -57,6 +59,16 @@ from Olinda, Brazil.
 | `app/` | `mdn-scan` command-line tool (temporary, until the Godot export) |
 | `tools/` | Python tools: Blender pipeline, FIPE catalog, DTC database, ELM327 simulator |
 
+## Requirements
+
+- CMake 3.25+ and Ninja
+- A C++20 compiler; CI builds with GCC 13, Clang 20 and MSVC 2022 (Clang is
+  needed for the `asan`, `tsan` and `fuzz` presets)
+- Rust 1.89+ (`ext-data`); configure with `-DMDN_SCAN_BUILD_RUST=OFF` to skip it
+- Python 3.11+ (optional): checks that the DTC table matches its source
+- Network access on the first configure: GoogleTest and Corrosion are
+  downloaded and verified against pinned hashes/commits
+
 ## Getting started
 
 ```bash
@@ -65,10 +77,28 @@ cmake --preset dev && cmake --build --preset dev && ctest --preset dev
 
 # Rust
 cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace --all-features
+
+# Integration tests against the ELM327-emulator (pinned in
+# .github/requirements/obd-emulator.txt), listening on port 35000
+MDN_SCAN_OBD_ENDPOINT=127.0.0.1:35000 ctest --test-dir build/dev -L integration
 
 # Fix formatting before pushing
 scripts/fix-lint.sh
 ```
+
+The `mdn-scan` command-line tool talks to a real adapter (read-only):
+
+```bash
+build/dev/app/mdn-scan ports                         # list serial ports
+build/dev/app/mdn-scan scan --port /dev/ttyUSB0      # or --tcp 192.168.0.10:35000
+build/dev/app/mdn-scan scan --port COM3 --output scan.json
+```
+
+On Linux, serial access needs the `dialout` group. Godot loads the data
+library from `godot/bin/` (see `godot/bin/mdn_data.gdextension`); the C++
+bridge `ext-diag` is not written yet, so `mdn_diag.gdextension` has no library
+to load for now.
 
 Pipeline details (CI, security, releases) are in [docs/PIPELINE.md](docs/PIPELINE.md).
 

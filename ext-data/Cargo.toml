@@ -11,5 +11,25 @@ repository.workspace = true
 # cdylib: loaded by Godot as a GDExtension. rlib: used by tests.
 crate-type = ["cdylib", "rlib"]
 
+[dependencies]
+rusqlite.workspace = true
+pdf-writer.workspace = true
+subsetter.workspace = true
+skrifa.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+godot = { workspace = true, optional = true }
+
+[features]
+# The Godot binding (class MdnDatabase). On by default so the cdylib built by
+# CMake/Corrosion is loadable by Godot; `--no-default-features` gives the
+# pure Rust library.
+default = ["godot"]
+godot = ["dep:godot"]
+
+[dev-dependencies]
+tempfile.workspace = true
+
 [lints]
 workspace = true
