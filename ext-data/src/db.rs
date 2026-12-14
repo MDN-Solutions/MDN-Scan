@@ -223,7 +223,11 @@ impl Database {
     /// SQLite errors (e.g. destination directory missing or read-only).
     pub fn backup_to(&self, path: impl AsRef<Path>) -> Result<()> {
         self.conn
-            .backup(rusqlite::MAIN_DB, path.as_ref(), None)
+            .backup(
+                rusqlite::MAIN_DB,
+                path.as_ref(),
+                None::<fn(rusqlite::backup::Progress)>,
+            )
             .map_err(DataError::from)
     }
 
