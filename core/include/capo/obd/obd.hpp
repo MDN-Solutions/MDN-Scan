@@ -92,6 +92,25 @@ struct PidReading {
                                                  std::uint8_t pid);
 [[nodiscard]] Result<std::vector<PidReading>> read_pid(elm327::Elm327& elm, std::uint8_t pid);
 
+// --- Freeze-frame data (service 02) -----------------------------------------
+
+struct FreezeFrameReading {
+    std::uint32_t ecu;
+    std::uint8_t frame_number;
+    std::uint8_t pid;
+    std::vector<std::uint8_t> raw;  ///< Data bytes after "42 <frame> <pid>".
+    std::optional<double> value;    ///< Decoded value, when the PID is known.
+};
+
+/// Decodes the requested service-02 PID/frame from every ECU that answered.
+/// Short or unknown PIDs retain their raw bytes and have no decoded value.
+[[nodiscard]] std::vector<FreezeFrameReading> decode_freeze_frame(
+    std::span<const EcuMessage> messages, std::uint8_t pid, std::uint8_t frame_number);
+
+/// Reads one PID from the requested freeze-frame record on every answering ECU.
+[[nodiscard]] Result<std::vector<FreezeFrameReading>> read_freeze_frame(
+    elm327::Elm327& elm, std::uint8_t pid, std::uint8_t frame_number);
+
 // --- Vehicle information (service 09) ------------------------------------------
 
 struct EcuText {

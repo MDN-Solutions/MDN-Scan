@@ -96,6 +96,48 @@ TEST(ObdPids, ShortAnswerHasNoValueButKeepsRawBytes) {
     EXPECT_EQ(r[0].raw, (Bytes{0x1A}));
 }
 
+TEST(ObdFreezeFrame, DecodesRequestedFrameAndKeepsEcu) {
+    const std::vector<EcuMessage> messages{
+        {.ecu = 0x7E8, .data = Bytes{0x42, 0x00, 0x0C, 0x1A, 0xF8}},
+        {.ecu = 0x7E9, .data = Bytes{0x42, 0x01, 0x0C, 0x00, 0x00}},
+        {.ecu = 0x7E9, .data = Bytes{0x42, 0x00, 0x0D, 0x3C}},
+        {.ecu = 0x7E9, .data = Bytes{0x41, 0x0C, 0x1A, 0xF8}}};
+
+    const auto readings = capo::obd::decode_freeze_frame(messages, 0x0C, 0x00);
+
+    ASSERT_EQ(readings.size(), 1U);
+    EXPECT_EQ(readings[0].ecu, 0x7E8U);
+    EXPECT_EQ(readings[0].frame_number, 0x00);
+    EXPECT_EQ(readings[0].pid, 0x0C);
+    EXPECT_EQ(readings[0].raw, (Bytes{0x1A, 0xF8}));
+    ASSERT_TRUE(readings[0].value.has_value());
+    EXPECT_DOUBLE_EQ(*readings[0].value, 1726.0);
+}
+
+TEST(ObdFreezeFrame, UnknownAndShortPidsKeepRawBytesWithoutDecodedValue) {
+    const std::vector<EcuMessage> messages{
+        {.ecu = 0x7E8, .data = Bytes{0x42, 0x02, 0xF0, 0xDE, 0xAD}},
+        {.ecu = 0x7E9, .data = Bytes{0x42, 0x02, 0x0C, 0x1A}}};
+
+    const auto unknown = capo::obd::decode_freeze_frame(messages, 0xF0, 0x02);
+    ASSERT_EQ(unknown.size(), 1U);
+    EXPECT_EQ(unknown[0].raw, (Bytes{0xDE, 0xAD}));
+    EXPECT_FALSE(unknown[0].value.has_value());
+
+    const auto short_reading = capo::obd::decode_freeze_frame(messages, 0x0C, 0x02);
+    ASSERT_EQ(short_reading.size(), 1U);
+    EXPECT_EQ(short_reading[0].raw, (Bytes{0x1A}));
+    EXPECT_FALSE(short_reading[0].value.has_value());
+}
+
+TEST(ObdFreezeFrame, NoMatchingAnswerReturnsNoReadings) {
+    const std::vector<EcuMessage> messages{
+        {.ecu = 0x7E8, .data = Bytes{0x42, 0x00, 0x0C}},
+        {.ecu = 0x7E9, .data = Bytes{0x42, 0x01, 0x0C, 0x1A, 0xF8}}};
+
+    EXPECT_TRUE(capo::obd::decode_freeze_frame(messages, 0x0C, 0x00).empty());
+}
+
 TEST(ObdVin, LegacyFiveMessages) {
     // ISO 9141: 5 messages with sequence numbers, first one padded with zeros.
     const std::vector<EcuMessage> msgs{

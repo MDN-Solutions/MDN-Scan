@@ -2,6 +2,7 @@ add_library(capo_core STATIC
   src/version.cpp
   src/result.cpp
   src/dtc/dtc.cpp
+  src/dtc/dtc_manager.cpp
   src/dtc/descriptions.cpp
   src/transport/endpoint.cpp
   src/transport/tcp.cpp

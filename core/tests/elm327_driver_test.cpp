@@ -105,6 +105,35 @@ TEST(Elm327Driver, FullReadOnlySession) {
     EXPECT_EQ(info.value().vin[0].text, "9BWAA05U7CP123456");
 }
 
+TEST(Elm327Driver, ReadsFreezeFrameWithServicePidAndFrame) {
+    auto s = can_car();
+    s->script["020C00"] = "7E8 05 42 00 0C 1A F8";
+    auto elm = make(s);
+    ASSERT_TRUE(elm->initialize().ok());
+    ASSERT_TRUE(elm->connect_vehicle().ok());
+
+    const auto readings = capo::obd::read_freeze_frame(*elm, 0x0C, 0x00);
+
+    ASSERT_TRUE(readings.ok()) << readings.error().detail;
+    ASSERT_EQ(readings.value().size(), 1U);
+    EXPECT_EQ(readings.value()[0].ecu, 0x7E8U);
+    EXPECT_DOUBLE_EQ(*readings.value()[0].value, 1726.0);
+    EXPECT_NE(std::ranges::find(s->sent, "020C00"), s->sent.end());
+}
+
+TEST(Elm327Driver, FreezeFrameNegativeResponseIsReported) {
+    auto s = can_car();
+    s->script["020C00"] = "7E8 03 7F 02 12";
+    auto elm = make(s);
+    ASSERT_TRUE(elm->initialize().ok());
+    ASSERT_TRUE(elm->connect_vehicle().ok());
+
+    const auto readings = capo::obd::read_freeze_frame(*elm, 0x0C, 0x00);
+
+    ASSERT_FALSE(readings.ok());
+    EXPECT_EQ(readings.error().code, ErrorCode::NegativeResponse);
+}
+
 TEST(Elm327Driver, IgnitionOffReportsUnableToConnect) {
     auto s = can_car();
     s->script["0100"] = "SEARCHING...\rUNABLE TO CONNECT";

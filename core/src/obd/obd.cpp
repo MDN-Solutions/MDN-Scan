@@ -519,6 +519,51 @@ Result<std::vector<PidReading>> read_pid(elm327::Elm327& elm, std::uint8_t pid) 
     return readings;
 }
 
+std::vector<FreezeFrameReading> decode_freeze_frame(std::span<const EcuMessage> messages,
+                                                    std::uint8_t pid,
+                                                    std::uint8_t frame_number) {
+    std::vector<FreezeFrameReading> out;
+    const PidDefinition* def = find_pid(pid);
+    for (const auto& m : messages) {
+        if (m.data.size() < 4 || m.data[0] != 0x42 || m.data[1] != frame_number ||
+            m.data[2] != pid) {
+            continue;
+        }
+        FreezeFrameReading reading{
+            .ecu = m.ecu,
+            .frame_number = frame_number,
+            .pid = pid,
+            .raw = std::vector<std::uint8_t>(m.data.begin() + 3, m.data.end()),
+            .value = std::nullopt};
+        if (def != nullptr && reading.raw.size() >= def->length) {
+            reading.value = def->decode(reading.raw);
+        }
+        out.push_back(std::move(reading));
+    }
+    return out;
+}
+
+Result<std::vector<FreezeFrameReading>> read_freeze_frame(elm327::Elm327& elm, std::uint8_t pid,
+                                                           std::uint8_t frame_number) {
+    const std::array<std::uint8_t, 3> request{0x02, pid, frame_number};
+    auto messages = elm.request(request);
+    if (!messages) {
+        return std::move(messages).error();
+    }
+    auto readings = decode_freeze_frame(messages.value(), pid, frame_number);
+    if (!readings.empty()) {
+        return readings;
+    }
+    const bool rejected = std::ranges::any_of(messages.value(), [](const EcuMessage& message) {
+        return message.data.size() >= 3 && message.data[0] == kNegativeResponse &&
+               message.data[1] == 0x02;
+    });
+    if (rejected) {
+        return make_error(ErrorCode::NegativeResponse, "ECU refused the freeze-frame request");
+    }
+    return make_error(ErrorCode::UnexpectedResponse, "no answer for freeze-frame PID");
+}
+
 std::vector<EcuText> decode_vin(std::span<const EcuMessage> messages, bool can) {
     std::vector<EcuText> out;
     for (auto& [ecu, bytes] : collect_service09(messages, 0x02, can)) {
