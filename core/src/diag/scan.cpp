@@ -24,9 +24,60 @@ std::string warning(std::string_view step, const Error& e) {
     return w;
 }
 
+// Length of the well-formed UTF-8 sequence starting at s[i] (Unicode 15,
+// table 3-7: no overlong forms, surrogates or code points above U+10FFFF).
+// When ill-formed, returns 0 and sets `skip` to the maximal subpart to replace
+// with a single U+FFFD (Unicode 3.9, "substitution of maximal subparts").
+std::size_t utf8_sequence(std::string_view s, std::size_t i, std::size_t& skip) {
+    const auto lead = static_cast<unsigned char>(s[i]);
+    std::size_t need = 0;
+    unsigned char lo = 0x80;
+    unsigned char hi = 0xBF;
+    if (lead >= 0xC2 && lead <= 0xDF) {
+        need = 1;
+    } else if (lead >= 0xE0 && lead <= 0xEF) {
+        need = 2;
+        lo = lead == 0xE0 ? 0xA0 : 0x80;
+        hi = lead == 0xED ? 0x9F : 0xBF;
+    } else if (lead >= 0xF0 && lead <= 0xF4) {
+        need = 3;
+        lo = lead == 0xF0 ? 0x90 : 0x80;
+        hi = lead == 0xF4 ? 0x8F : 0xBF;
+    } else {
+        skip = 1;  // stray continuation byte, C0/C1, F5..FF
+        return 0;
+    }
+    for (std::size_t j = 1; j <= need; ++j) {
+        if (i + j >= s.size()) {
+            skip = j;
+            return 0;
+        }
+        const auto b = static_cast<unsigned char>(s[i + j]);
+        if (b < (j == 1 ? lo : 0x80) || b > (j == 1 ? hi : 0xBF)) {
+            skip = j;
+            return 0;
+        }
+    }
+    return need + 1;
+}
+
+// Text from the adapter (identity, status lines) is untrusted: invalid UTF-8
+// becomes U+FFFD so the document stays valid JSON for the data library.
 void json_string(std::string& out, std::string_view s) {
     out.push_back('"');
-    for (const char c : s) {
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        const char c = s[i];
+        if (static_cast<unsigned char>(c) >= 0x80) {
+            std::size_t skip = 0;
+            if (const auto len = utf8_sequence(s, i, skip); len != 0) {
+                out.append(s.substr(i, len));
+                i += len - 1;
+            } else {
+                out += "\\ufffd";
+                i += skip - 1;
+            }
+            continue;
+        }
         switch (c) {
             case '"':
                 out += "\\\"";

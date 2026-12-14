@@ -9,6 +9,7 @@ add_executable(capo_core_tests
   elm327_response_test.cpp
   elm327_driver_test.cpp
   obd_test.cpp
+  scan_json_test.cpp
 )
 
 mdn_scan_target_defaults(capo_core_tests)
