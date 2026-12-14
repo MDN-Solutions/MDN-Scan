@@ -10,8 +10,11 @@ use std::path::Path;
 
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo};
 use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str, TextStr};
+use skrifa::charmap::Charmap;
+use skrifa::instance::{LocationRef, Size};
+use skrifa::metrics::{GlyphMetrics, Metrics};
+use skrifa::{FontRef, GlyphId, MetadataProvider};
 use subsetter::GlyphRemapper;
-use ttf_parser::{Face, GlyphId};
 
 use crate::db::now_ms;
 use crate::error::{DataError, Result};
@@ -94,10 +97,14 @@ enum Op {
 
 struct Font {
     data: &'static [u8],
-    face: Face<'static>,
+    charmap: Charmap<'static>,
+    advances: GlyphMetrics<'static>,
+    /// Face-wide metrics, in font units.
+    metrics: Metrics,
     /// Font units to PDF glyph space (1/1000 em).
     scale: f32,
-    fallback: GlyphId,
+    /// Glyph drawn for characters the font lacks: the one for '?'.
+    fallback: u16,
 }
 
 impl std::fmt::Debug for Font {
@@ -110,25 +117,39 @@ impl std::fmt::Debug for Font {
 
 impl Font {
     fn load(data: &'static [u8]) -> Result<Self> {
-        let face =
-            Face::parse(data, 0).map_err(|e| DataError::Report(format!("embedded font: {e}")))?;
-        let scale = 1000.0 / f32::from(face.units_per_em());
-        let fallback = face.glyph_index('?').unwrap_or(GlyphId(0));
+        let font =
+            FontRef::new(data).map_err(|e| DataError::Report(format!("embedded font: {e}")))?;
+        let metrics = font.metrics(Size::unscaled(), LocationRef::default());
+        if metrics.units_per_em == 0 {
+            return Err(DataError::Report(
+                "embedded font: units per em is 0".to_owned(),
+            ));
+        }
+        let charmap = font.charmap();
+        let fallback = Self::glyph_id(&charmap, '?').unwrap_or(0);
         Ok(Self {
             data,
-            face,
-            scale,
+            charmap,
+            advances: font.glyph_metrics(Size::unscaled(), LocationRef::default()),
+            scale: 1000.0 / f32::from(metrics.units_per_em),
+            metrics,
             fallback,
         })
     }
 
-    fn glyph(&self, c: char) -> GlyphId {
-        self.face.glyph_index(c).unwrap_or(self.fallback)
+    /// Glyph of `c`, if the font has one. TrueType glyph ids are 16-bit,
+    /// which is what the subsetter takes.
+    fn glyph_id(charmap: &Charmap<'_>, c: char) -> Option<u16> {
+        charmap.map(c).and_then(|g| u16::try_from(g.to_u32()).ok())
+    }
+
+    fn glyph(&self, c: char) -> u16 {
+        Self::glyph_id(&self.charmap, c).unwrap_or(self.fallback)
     }
 
     /// Advance of a glyph in 1/1000 em.
-    fn advance(&self, g: GlyphId) -> f32 {
-        f32::from(self.face.glyph_hor_advance(g).unwrap_or(0)) * self.scale
+    fn advance(&self, g: u16) -> f32 {
+        self.advances.advance_width(GlyphId::from(g)).unwrap_or(0.0) * self.scale
     }
 
     fn width(&self, text: &str, size: f32) -> f32 {
@@ -915,7 +936,7 @@ impl GlyphSet {
                 && *f == id
             {
                 for c in text.chars() {
-                    old.entry(font.glyph(c).0).or_insert(c);
+                    old.entry(font.glyph(c)).or_insert(c);
                 }
             }
         }
@@ -933,7 +954,7 @@ impl GlyphSet {
     fn encode(&self, font: &Font, text: &str) -> Vec<u8> {
         let mut out = Vec::with_capacity(text.len() * 2);
         for c in text.chars() {
-            let new = self.remapper.get(font.glyph(c).0).unwrap_or(0);
+            let new = self.remapper.get(font.glyph(c)).unwrap_or(0);
             out.extend_from_slice(&new.to_be_bytes());
         }
         out
@@ -992,7 +1013,7 @@ fn write_pdf(fonts: &Fonts, pages: &[Vec<Op>], title: &str) -> Result<Vec<u8>> {
         let widths: Vec<f32> = set
             .remapper
             .remapped_gids()
-            .map(|old| font.advance(GlyphId(old)))
+            .map(|old| font.advance(old))
             .collect();
         let mut cid = pdf.cid_font(cid_ref);
         cid.subtype(CidFontType::Type2)
@@ -1004,21 +1025,24 @@ fn write_pdf(fonts: &Fonts, pages: &[Vec<Op>], title: &str) -> Result<Vec<u8>> {
         cid.finish();
 
         let s = font.scale;
-        let bbox = font.face.global_bounding_box();
-        let cap = font.face.capital_height().unwrap_or(font.face.ascender());
+        let m = &font.metrics;
+        // Font::load refused a font without a head table (units per em 0),
+        // so the bounds are always there.
+        let bbox = m.bounds.unwrap_or_default();
+        let cap = m.cap_height.unwrap_or(m.ascent);
         pdf.font_descriptor(desc_ref)
             .name(Name(base))
             .flags(FontFlags::NON_SYMBOLIC)
             .bbox(Rect::new(
-                f32::from(bbox.x_min) * s,
-                f32::from(bbox.y_min) * s,
-                f32::from(bbox.x_max) * s,
-                f32::from(bbox.y_max) * s,
+                bbox.x_min * s,
+                bbox.y_min * s,
+                bbox.x_max * s,
+                bbox.y_max * s,
             ))
-            .italic_angle(font.face.italic_angle())
-            .ascent(f32::from(font.face.ascender()) * s)
-            .descent(f32::from(font.face.descender()) * s)
-            .cap_height(f32::from(cap) * s)
+            .italic_angle(m.italic_angle)
+            .ascent(m.ascent * s)
+            .descent(m.descent * s)
+            .cap_height(cap * s)
             .stem_v(if *id == FontId::Bold { 140.0 } else { 80.0 })
             .font_file2(file_ref);
 
@@ -1100,4 +1124,76 @@ fn write_pdf(fonts: &Fonts, pages: &[Vec<Op>], title: &str) -> Result<Vec<u8>> {
     }
 
     Ok(pdf.finish())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: f32, b: f32) -> bool {
+        (a - b).abs() < 1e-3
+    }
+
+    /// Values ttf-parser read from the embedded fonts before the move to
+    /// skrifa (RUSTSEC-2026-0192). A change here moves or resizes text in
+    /// every report.
+    #[test]
+    fn embedded_font_metrics_are_unchanged() {
+        // (font, head bbox, advance of 'A', advance of '?', width of a 10 pt
+        // line), advances and bbox in font units.
+        for (data, bbox, adv_a, adv_q, line) in [
+            (
+                REGULAR_TTF,
+                [-1114.0, -621.0, 2666.0, 2007.0],
+                1366.0,
+                1139.0,
+                189.55078,
+            ),
+            (
+                BOLD_TTF,
+                [-987.0, -771.0, 2671.0, 2116.0],
+                1479.0,
+                1251.0,
+                201.69435,
+            ),
+        ] {
+            let font = Font::load(data).unwrap();
+            let m = &font.metrics;
+            assert_eq!(m.units_per_em, 2048);
+            assert!(close(font.scale, 1000.0 / 2048.0));
+            assert!(close(m.ascent, 1854.0) && close(m.descent, -434.0));
+            assert_eq!(m.cap_height, Some(1409.0));
+            assert!(close(m.italic_angle, 0.0));
+            let b = m.bounds.unwrap();
+            assert_eq!([b.x_min, b.y_min, b.x_max, b.y_max], bbox);
+            assert_eq!(font.glyph('A'), 36);
+            assert_eq!(font.fallback, 34);
+            assert!(close(font.advance(font.glyph('A')), adv_a * font.scale));
+            assert!(close(font.advance(font.glyph('?')), adv_q * font.scale));
+            assert!(close(
+                font.width("Relatório de diagnóstico — ÁÉÍÓÚçãõ€ 漢🚗", 10.0),
+                line
+            ));
+        }
+    }
+
+    #[test]
+    fn portuguese_text_has_glyphs_and_the_rest_falls_back_to_question_mark() {
+        let font = Font::load(REGULAR_TTF).unwrap();
+        for c in "ÁÀÂÃÉÊÍÓÔÕÚÜÇáàâãéêíóôõúüç°ºª€—–“”".chars()
+        {
+            assert_ne!(font.glyph(c), font.fallback, "{c:?} has no glyph");
+        }
+        // Not in Liberation Sans, and a Unicode noncharacter.
+        for c in ['漢', '🚗', '\u{FFFF}'] {
+            assert_eq!(font.glyph(c), font.fallback, "{c:?}");
+        }
+    }
+
+    #[test]
+    fn a_broken_font_is_an_error_not_a_panic() {
+        assert!(Font::load(&[]).is_err());
+        assert!(Font::load(b"not a font at all").is_err());
+        assert!(Font::load(REGULAR_TTF.get(..64).unwrap()).is_err());
+    }
 }
