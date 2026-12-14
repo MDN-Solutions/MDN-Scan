@@ -347,66 +347,84 @@ std::optional<Error> classify_status_line(std::string_view line) {
     return std::nullopt;
 }
 
-Result<std::vector<EcuMessage>> parse_response(std::string_view text, Protocol protocol) {
-    const bool can = is_can(protocol);
-    if (!can && protocol != Protocol::J1850Pwm && protocol != Protocol::J1850Vpw &&
-        protocol != Protocol::Iso9141 && protocol != Protocol::Kwp5Baud &&
-        protocol != Protocol::KwpFast) {
-        return make_error(ErrorCode::InvalidArgument, "unsupported protocol");
-    }
-    CanParser can_parser(protocol);
+namespace {
+
+bool is_supported(Protocol protocol) {
+    return is_can(protocol) || protocol == Protocol::J1850Pwm || protocol == Protocol::J1850Vpw ||
+           protocol == Protocol::Iso9141 || protocol == Protocol::Kwp5Baud ||
+           protocol == Protocol::KwpFast;
+}
+
+// What parse_response() learnt from the lines read so far.
+struct ParseState {
+    explicit ParseState(Protocol p) : protocol(p), can_parser(p) {}
+
+    Protocol protocol;
+    CanParser can_parser;
     std::vector<EcuMessage> legacy;
     std::optional<Error> status;
     bool any_valid = false;
     bool any_corrupt = false;
+};
 
-    for (auto line : split(text, "\r\n")) {
-        line = trim(line);
-        if (line.empty() || line == "SEARCHING..." || line == ">") {
-            continue;
+void parse_line(std::string_view line, ParseState& st) {
+    line = trim(line);
+    if (line.empty() || line == "SEARCHING..." || line == ">") {
+        return;
+    }
+    if (line.find('<') != std::string_view::npos) {
+        st.any_corrupt = true;  // "41 0C 1A <DATA ERROR": drop the whole line
+        return;
+    }
+    if (auto err = classify_status_line(line)) {
+        if (!st.status) {
+            st.status = std::move(err);
         }
-        if (line.find('<') != std::string_view::npos) {
-            any_corrupt = true;  // "41 0C 1A <DATA ERROR": drop the whole line
-            continue;
-        }
-        if (auto err = classify_status_line(line)) {
-            if (!status) {
-                status = std::move(err);
-            }
-            continue;
-        }
-        if (line.starts_with("BUS INIT")) {
-            continue;
-        }
-        const auto tokens = split(line, " ");
-        bool ok = false;
-        if (can) {
-            ok = can_parser.add_line(tokens);
-        } else if (auto msg = parse_legacy_line(tokens, protocol)) {
-            legacy.push_back(std::move(*msg));
-            ok = true;
-        }
-        if (ok) {
-            any_valid = true;
-        } else {
-            any_corrupt = true;
-        }
+        return;
+    }
+    if (line.starts_with("BUS INIT")) {
+        return;
+    }
+    const auto tokens = split(line, " ");
+    bool ok = false;
+    if (is_can(st.protocol)) {
+        ok = st.can_parser.add_line(tokens);
+    } else if (auto msg = parse_legacy_line(tokens, st.protocol)) {
+        st.legacy.push_back(std::move(*msg));
+        ok = true;
+    }
+    if (ok) {
+        st.any_valid = true;
+    } else {
+        st.any_corrupt = true;
+    }
+}
+
+}  // namespace
+
+Result<std::vector<EcuMessage>> parse_response(std::string_view text, Protocol protocol) {
+    if (!is_supported(protocol)) {
+        return make_error(ErrorCode::InvalidArgument, "unsupported protocol");
+    }
+    ParseState st(protocol);
+    for (const auto line : split(text, "\r\n")) {
+        parse_line(line, st);
     }
 
-    if (status && (status->code == ErrorCode::AdapterError || !any_valid)) {
-        return std::move(*status);  // e.g. BUFFER FULL: the answer was truncated
+    if (st.status && (st.status->code == ErrorCode::AdapterError || !st.any_valid)) {
+        return std::move(*st.status);  // e.g. BUFFER FULL: the answer was truncated
     }
-    if (!any_valid) {
+    if (!st.any_valid) {
         return make_error(ErrorCode::UnexpectedResponse,
-                          any_corrupt ? "corrupted answer" : "empty answer");
+                          st.any_corrupt ? "corrupted answer" : "empty answer");
     }
-    if (!can) {
-        return legacy;
+    if (!is_can(protocol)) {
+        return std::move(st.legacy);
     }
-    if (can_parser.broken()) {
+    if (st.can_parser.broken()) {
         return make_error(ErrorCode::UnexpectedResponse, "lost CAN frame (sequence error)");
     }
-    return can_parser.finish();
+    return st.can_parser.finish();
 }
 
 }  // namespace capo::elm327

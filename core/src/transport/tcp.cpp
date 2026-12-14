@@ -241,7 +241,7 @@ struct AddrInfoDeleter {
 };
 
 Result<socket_t> connect_one(const addrinfo& ai, milliseconds timeout) {
-    socket_t s = ::socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol);
+    const socket_t s = ::socket(ai.ai_family, ai.ai_socktype, ai.ai_protocol);
     if (s == kInvalidSocket) {
         return socket_error(last_error(), "socket");
     }
@@ -266,6 +266,8 @@ Result<socket_t> connect_one(const addrinfo& ai, milliseconds timeout) {
         }
         int so_error = 0;
         socklen_t len = sizeof(so_error);
+        // Winsock takes char*, POSIX void*: char* suits both.
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         ::getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&so_error), &len);
         if (so_error != 0) {
             close_socket(s);
@@ -273,6 +275,7 @@ Result<socket_t> connect_one(const addrinfo& ai, milliseconds timeout) {
         }
     }
     int one = 1;
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): see getsockopt above
     ::setsockopt(s, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char*>(&one), sizeof(one));
     return s;
 }
@@ -297,12 +300,14 @@ Result<std::unique_ptr<Transport>> open_tcp(const std::string& host, std::uint16
         return make_error(ErrorCode::NotFound, "cannot resolve " + host);
     }
     const std::unique_ptr<addrinfo, AddrInfoDeleter> list(raw);
+    std::string endpoint = host;
+    endpoint += ':';
+    endpoint += service;
     Error last = make_error(ErrorCode::NotFound, host);
     for (const addrinfo* ai = list.get(); ai != nullptr; ai = ai->ai_next) {
         auto s = connect_one(*ai, timeout);
         if (s) {
-            return std::unique_ptr<Transport>(
-                std::make_unique<TcpTransport>(s.value(), host + ":" + service));
+            return std::unique_ptr<Transport>(std::make_unique<TcpTransport>(s.value(), endpoint));
         }
         last = std::move(s).error();
     }

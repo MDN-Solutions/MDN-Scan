@@ -95,12 +95,11 @@ void json_string(std::string& out, std::string_view s) {
                 out += "\\t";
                 break;
             default:
-                if (static_cast<unsigned char>(c) < 0x20) {
-                    std::array<char, 8> buf{};
-                    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,hicpp-vararg)
-                    std::snprintf(buf.data(), buf.size(), "\\u%04x",
-                                  static_cast<unsigned>(static_cast<unsigned char>(c)));
-                    out += buf.data();
+                if (const auto u = static_cast<unsigned char>(c); u < 0x20) {
+                    constexpr std::string_view kDigits = "0123456789abcdef";
+                    out += "\\u00";
+                    out.push_back(kDigits[u >> 4U]);
+                    out.push_back(kDigits[u & 0x0FU]);
                 } else {
                     out.push_back(c);
                 }
@@ -116,7 +115,7 @@ void json_number(std::string& out, double v) {
     }
     std::array<char, 32> buf{};
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,hicpp-vararg)
-    std::snprintf(buf.data(), buf.size(), "%.6g", v);
+    static_cast<void>(std::snprintf(buf.data(), buf.size(), "%.6g", v));
     out += buf.data();
 }
 
@@ -189,10 +188,11 @@ std::string utc_now_iso8601() {
     const std::chrono::hh_mm_ss hms{now - days};
     std::array<char, 32> buf{};
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,hicpp-vararg)
-    std::snprintf(buf.data(), buf.size(), "%04d-%02u-%02uT%02d:%02d:%02dZ",
-                  static_cast<int>(ymd.year()), static_cast<unsigned>(ymd.month()),
-                  static_cast<unsigned>(ymd.day()), static_cast<int>(hms.hours().count()),
-                  static_cast<int>(hms.minutes().count()), static_cast<int>(hms.seconds().count()));
+    static_cast<void>(std::snprintf(
+        buf.data(), buf.size(), "%04d-%02u-%02uT%02d:%02d:%02dZ", static_cast<int>(ymd.year()),
+        static_cast<unsigned>(ymd.month()), static_cast<unsigned>(ymd.day()),
+        static_cast<int>(hms.hours().count()), static_cast<int>(hms.minutes().count()),
+        static_cast<int>(hms.seconds().count())));
     return buf.data();
 }
 
@@ -220,13 +220,140 @@ std::vector<Reading> to_readings(const std::vector<obd::PidReading>& readings,
     return out;
 }
 
+namespace {
+
+void notify(const Progress& progress, std::string_view step) {
+    if (progress) {
+        progress(step);
+    }
+}
+
+// Service 09: VIN, calibration IDs and ECU names.
+Status read_identification(elm327::Elm327& elm, ScanReport& report) {
+    const auto protocol = elm.protocol();
+    auto info = obd::read_vehicle_info(elm);
+    if (!info) {
+        return std::move(info).error();
+    }
+    for (const auto& v : info.value().vin) {
+        report.ecu_info.push_back(
+            {elm327::format_ecu(v.ecu, protocol), "vin", v.text, to_hex(v.raw)});
+        if (!report.vin) {
+            report.vin = v.text;
+        }
+    }
+    for (const auto& c : info.value().calibration_ids) {
+        report.ecu_info.push_back(
+            {elm327::format_ecu(c.ecu, protocol), "calibration_id", c.text, to_hex(c.raw)});
+    }
+    for (const auto& n : info.value().ecu_names) {
+        report.ecu_info.push_back(
+            {elm327::format_ecu(n.ecu, protocol), "ecu_name", n.text, to_hex(n.raw)});
+    }
+    if (report.vin) {
+        report.vin_info = vehicle::decode_vin(*report.vin, current_year());
+    }
+    return Ok{};
+}
+
+// 01 01: MIL and number of confirmed codes. Only a lost adapter is an error;
+// anything else becomes a warning and the scan goes on.
+Status read_mil_status(elm327::Elm327& elm, ScanReport& report) {
+    auto status = obd::read_monitor_status(elm);
+    if (!status) {
+        if (is_fatal(status.error())) {
+            return std::move(status).error();
+        }
+        report.warnings.push_back(warning("status MIL (01 01)", status.error()));
+        return Ok{};
+    }
+    bool mil = false;
+    for (const auto& s : status.value()) {
+        mil = mil || s.mil_on;
+        report.dtc_count_reported += s.dtc_count;
+    }
+    report.mil_on = mil;
+    return Ok{};
+}
+
+Status read_dtcs_of_kind(elm327::Elm327& elm, obd::DtcKind kind, ScanReport& report) {
+    auto dtcs = obd::read_dtcs(elm, kind);
+    if (!dtcs) {
+        if (is_fatal(dtcs.error())) {
+            return std::move(dtcs).error();
+        }
+        report.warnings.push_back(
+            warning(std::string("DTC ") + obd::kind_name_pt(kind), dtcs.error()));
+        return Ok{};
+    }
+    for (const auto& d : dtcs.value()) {
+        DtcEntry e{.ecu = elm327::format_ecu(d.ecu, elm.protocol()),
+                   .code = d.code.to_string(),
+                   .kind = kind,
+                   .origin = dtc::origin(d.code),
+                   .description = std::nullopt};
+        if (const auto text = dtc::describe(d.code)) {
+            e.description = std::string(*text);
+        }
+        report.dtcs.push_back(std::move(e));
+    }
+    return Ok{};
+}
+
+// Records the PIDs each ECU supports and returns, sorted and without
+// duplicates, those this build knows how to decode.
+std::vector<std::uint8_t> decodable_pids(const std::vector<obd::SupportedPids>& supported,
+                                         elm327::Protocol protocol, ScanReport& report) {
+    std::vector<std::uint8_t> wanted;
+    for (const auto& s : supported) {
+        std::string list;
+        for (const auto pid : s.pids) {
+            if (!list.empty()) {
+                list += ' ';
+            }
+            list += to_hex(std::span(&pid, 1));
+            if (obd::find_pid(pid) != nullptr && std::ranges::find(wanted, pid) == wanted.end()) {
+                wanted.push_back(pid);
+            }
+        }
+        report.ecu_info.push_back(
+            {elm327::format_ecu(s.ecu, protocol), "supported_pids_01", list, {}});
+    }
+    std::ranges::sort(wanted);
+    return wanted;
+}
+
+// Current values of every supported PID this build can decode.
+Status read_sensor_data(elm327::Elm327& elm, ScanReport& report, const Progress& progress) {
+    auto supported = obd::read_supported_pids(elm);
+    if (!supported) {
+        if (is_fatal(supported.error())) {
+            return std::move(supported).error();
+        }
+        report.warnings.push_back(warning("PIDs suportados", supported.error()));
+        return Ok{};
+    }
+    const auto wanted = decodable_pids(supported.value(), elm.protocol(), report);
+    notify(progress, "Lendo dados atuais dos sensores");
+    for (const auto pid : wanted) {
+        auto r = obd::read_pid(elm, pid);
+        if (!r) {
+            if (is_fatal(r.error())) {
+                return std::move(r).error();
+            }
+            report.warnings.push_back(warning("PID " + to_hex(std::span(&pid, 1)), r.error()));
+            continue;
+        }
+        auto rows = to_readings(r.value(), elm.protocol());
+        report.readings.insert(report.readings.end(), rows.begin(), rows.end());
+    }
+    return Ok{};
+}
+
+}  // namespace
+
 Result<ScanReport> run_scan(elm327::Elm327& elm, const elm327::AdapterInfo& adapter,
                             const Progress& progress) {
-    auto step = [&](std::string_view s) {
-        if (progress) {
-            progress(s);
-        }
-    };
     ScanReport report;
     report.started_at = utc_now_iso8601();
     report.transport = elm.transport_description();
@@ -235,112 +362,31 @@ Result<ScanReport> run_scan(elm327::Elm327& elm, const elm327::AdapterInfo& adap
     report.battery_voltage = adapter.battery_voltage;
 
     if (!elm.vehicle_connected()) {
-        step("Conectando ao veículo");
+        notify(progress, "Conectando ao veículo");
         auto p = elm.connect_vehicle();
         if (!p) {
             return std::move(p).error();
         }
     }
-    const auto protocol = elm.protocol();
-    report.protocol = elm327::protocol_name(protocol);
-    auto ecu = [&](std::uint32_t id) { return elm327::format_ecu(id, protocol); };
+    report.protocol = elm327::protocol_name(elm.protocol());
 
-    step("Lendo identificação do veículo");
-    auto info = obd::read_vehicle_info(elm);
-    if (!info) {
-        return std::move(info).error();
+    notify(progress, "Lendo identificação do veículo");
+    if (auto s = read_identification(elm, report); !s) {
+        return std::move(s).error();
     }
-    for (const auto& v : info.value().vin) {
-        report.ecu_info.push_back({ecu(v.ecu), "vin", v.text, to_hex(v.raw)});
-        if (!report.vin) {
-            report.vin = v.text;
-        }
+    notify(progress, "Lendo status da luz de injeção (MIL)");
+    if (auto s = read_mil_status(elm, report); !s) {
+        return std::move(s).error();
     }
-    for (const auto& c : info.value().calibration_ids) {
-        report.ecu_info.push_back({ecu(c.ecu), "calibration_id", c.text, to_hex(c.raw)});
-    }
-    for (const auto& n : info.value().ecu_names) {
-        report.ecu_info.push_back({ecu(n.ecu), "ecu_name", n.text, to_hex(n.raw)});
-    }
-    if (report.vin) {
-        report.vin_info = vehicle::decode_vin(*report.vin, current_year());
-    }
-
-    step("Lendo status da luz de injeção (MIL)");
-    if (auto status = obd::read_monitor_status(elm); status) {
-        bool mil = false;
-        for (const auto& s : status.value()) {
-            mil = mil || s.mil_on;
-            report.dtc_count_reported += s.dtc_count;
-        }
-        report.mil_on = mil;
-    } else if (is_fatal(status.error())) {
-        return std::move(status).error();
-    } else {
-        report.warnings.push_back(warning("status MIL (01 01)", status.error()));
-    }
-
     for (const auto kind : {obd::DtcKind::Stored, obd::DtcKind::Pending, obd::DtcKind::Permanent}) {
-        step(std::string("Lendo códigos de falha: ") + obd::kind_name_pt(kind));
-        auto dtcs = obd::read_dtcs(elm, kind);
-        if (!dtcs) {
-            if (is_fatal(dtcs.error())) {
-                return std::move(dtcs).error();
-            }
-            report.warnings.push_back(
-                warning(std::string("DTC ") + obd::kind_name_pt(kind), dtcs.error()));
-            continue;
-        }
-        for (const auto& d : dtcs.value()) {
-            DtcEntry e{.ecu = ecu(d.ecu),
-                       .code = d.code.to_string(),
-                       .kind = kind,
-                       .origin = dtc::origin(d.code),
-                       .description = std::nullopt};
-            if (const auto text = dtc::describe(d.code)) {
-                e.description = std::string(*text);
-            }
-            report.dtcs.push_back(std::move(e));
+        notify(progress, std::string("Lendo códigos de falha: ") + obd::kind_name_pt(kind));
+        if (auto s = read_dtcs_of_kind(elm, kind, report); !s) {
+            return std::move(s).error();
         }
     }
-
-    step("Lendo PIDs suportados");
-    auto supported = obd::read_supported_pids(elm);
-    if (!supported) {
-        if (is_fatal(supported.error())) {
-            return std::move(supported).error();
-        }
-        report.warnings.push_back(warning("PIDs suportados", supported.error()));
-    } else {
-        std::vector<std::uint8_t> wanted;
-        for (const auto& s : supported.value()) {
-            std::string list;
-            for (const auto pid : s.pids) {
-                if (!list.empty()) {
-                    list += ' ';
-                }
-                list += to_hex(std::span(&pid, 1));
-                if (obd::find_pid(pid) != nullptr &&
-                    std::ranges::find(wanted, pid) == wanted.end()) {
-                    wanted.push_back(pid);
-                }
-            }
-            report.ecu_info.push_back({ecu(s.ecu), "supported_pids_01", list, {}});
-        }
-        std::ranges::sort(wanted);
-        step("Lendo dados atuais dos sensores");
-        for (const auto pid : wanted) {
-            auto r = obd::read_pid(elm, pid);
-            if (!r) {
-                if (is_fatal(r.error())) {
-                    return std::move(r).error();
-                }
-                report.warnings.push_back(warning("PID " + to_hex(std::span(&pid, 1)), r.error()));
-                continue;
-            }
-            auto rows = to_readings(r.value(), protocol);
-            report.readings.insert(report.readings.end(), rows.begin(), rows.end());
-        }
+    notify(progress, "Lendo PIDs suportados");
+    if (auto s = read_sensor_data(elm, report, progress); !s) {
+        return std::move(s).error();
     }
     report.finished_at = utc_now_iso8601();
     return report;
@@ -358,106 +404,130 @@ std::string to_json(const std::vector<Reading>& readings) {
     return out;
 }
 
+namespace {
+
+// "key":"value", (with the trailing comma).
+void string_field(std::string& out, std::string_view k, std::string_view v) {
+    key(out, k);
+    json_string(out, v);
+    out += ',';
+}
+
+void json_optional(std::string& out, const std::optional<std::string>& v) {
+    if (v) {
+        json_string(out, *v);
+    } else {
+        out += "null";
+    }
+}
+
+void json_optional(std::string& out, const std::optional<double>& v) {
+    if (v) {
+        json_number(out, *v);
+    } else {
+        out += "null";
+    }
+}
+
+void json_optional(std::string& out, const std::optional<int>& v) {
+    out += v ? std::to_string(*v) : "null";
+}
+
+void json_optional(std::string& out, const std::optional<bool>& v) {
+    if (!v) {
+        out += "null";
+    } else {
+        out += *v ? "true" : "false";
+    }
+}
+
+template <typename T, typename Write>
+void json_array(std::string& out, const std::vector<T>& items, Write write) {
+    out += '[';
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        if (i != 0) {
+            out += ',';
+        }
+        write(out, items[i]);
+    }
+    out += ']';
+}
+
+void vin_info_json(std::string& out, const std::optional<vehicle::VinInfo>& v) {
+    if (!v) {
+        out += "null";
+        return;
+    }
+    out += '{';
+    string_field(out, "wmi", v->wmi);
+    string_field(out, "manufacturer", v->manufacturer);
+    string_field(out, "country", v->country);
+    key(out, "model_year");
+    json_optional(out, v->model_year);
+    out += ',';
+    key(out, "model_year_alternative");
+    json_optional(out, v->model_year_alternative);
+    out += '}';
+}
+
+void dtc_json(std::string& out, const DtcEntry& d) {
+    out += '{';
+    string_field(out, "ecu", d.ecu);
+    string_field(out, "code", d.code);
+    string_field(out, "kind", kind_key(d.kind));
+    string_field(out, "origin", d.origin == dtc::CodeOrigin::Generic ? "generic" : "manufacturer");
+    key(out, "description");
+    json_optional(out, d.description);
+    out += '}';
+}
+
+void ecu_info_json(std::string& out, const EcuInfoItem& e) {
+    out += '{';
+    string_field(out, "ecu", e.ecu);
+    string_field(out, "key", e.key);
+    string_field(out, "value", e.value);
+    key(out, "raw_hex");
+    json_string(out, e.raw_hex);
+    out += '}';
+}
+
+}  // namespace
+
 std::string to_json(const ScanReport& r) {
     std::string out = "{";
-    auto field = [&](std::string_view k, std::string_view v) {
-        key(out, k);
-        json_string(out, v);
-        out += ',';
-    };
-    field("started_at", r.started_at);
-    field("finished_at", r.finished_at);
-    field("transport", r.transport);
-    field("adapter_identity", r.adapter_identity);
-    field("adapter_description", r.adapter_description);
+    string_field(out, "started_at", r.started_at);
+    string_field(out, "finished_at", r.finished_at);
+    string_field(out, "transport", r.transport);
+    string_field(out, "adapter_identity", r.adapter_identity);
+    string_field(out, "adapter_description", r.adapter_description);
     key(out, "battery_voltage");
-    if (r.battery_voltage) {
-        json_number(out, *r.battery_voltage);
-    } else {
-        out += "null";
-    }
+    json_optional(out, r.battery_voltage);
     out += ',';
-    field("protocol", r.protocol);
+    string_field(out, "protocol", r.protocol);
     key(out, "vin");
-    if (r.vin) {
-        json_string(out, *r.vin);
-    } else {
-        out += "null";
-    }
+    json_optional(out, r.vin);
     out += ',';
     key(out, "vin_info");
-    if (r.vin_info) {
-        out += '{';
-        field("wmi", r.vin_info->wmi);
-        field("manufacturer", r.vin_info->manufacturer);
-        field("country", r.vin_info->country);
-        key(out, "model_year");
-        out += r.vin_info->model_year ? std::to_string(*r.vin_info->model_year) : "null";
-        out += ',';
-        key(out, "model_year_alternative");
-        out += r.vin_info->model_year_alternative
-                   ? std::to_string(*r.vin_info->model_year_alternative)
-                   : "null";
-        out += '}';
-    } else {
-        out += "null";
-    }
+    vin_info_json(out, r.vin_info);
     out += ',';
     key(out, "mil_on");
-    out += r.mil_on ? (*r.mil_on ? "true" : "false") : "null";
+    json_optional(out, r.mil_on);
     out += ',';
     key(out, "dtc_count_reported");
     out += std::to_string(r.dtc_count_reported);
     out += ',';
     key(out, "dtcs");
-    out += '[';
-    for (std::size_t i = 0; i < r.dtcs.size(); ++i) {
-        const auto& d = r.dtcs[i];
-        if (i != 0) {
-            out += ',';
-        }
-        out += '{';
-        field("ecu", d.ecu);
-        field("code", d.code);
-        field("kind", kind_key(d.kind));
-        field("origin", d.origin == dtc::CodeOrigin::Generic ? "generic" : "manufacturer");
-        key(out, "description");
-        if (d.description) {
-            json_string(out, *d.description);
-        } else {
-            out += "null";
-        }
-        out += '}';
-    }
-    out += "],";
+    json_array(out, r.dtcs, dtc_json);
+    out += ',';
     key(out, "readings");
     out += to_json(r.readings);
     out += ',';
     key(out, "ecu_info");
-    out += '[';
-    for (std::size_t i = 0; i < r.ecu_info.size(); ++i) {
-        const auto& e = r.ecu_info[i];
-        if (i != 0) {
-            out += ',';
-        }
-        out += '{';
-        field("ecu", e.ecu);
-        field("key", e.key);
-        field("value", e.value);
-        key(out, "raw_hex");
-        json_string(out, e.raw_hex);
-        out += '}';
-    }
-    out += "],";
+    json_array(out, r.ecu_info, ecu_info_json);
+    out += ',';
     key(out, "warnings");
-    out += '[';
-    for (std::size_t i = 0; i < r.warnings.size(); ++i) {
-        if (i != 0) {
-            out += ',';
-        }
-        json_string(out, r.warnings[i]);
-    }
-    out += "]}";
+    json_array(out, r.warnings, [](std::string& o, const std::string& w) { json_string(o, w); });
+    out += '}';
     return out;
 }
 

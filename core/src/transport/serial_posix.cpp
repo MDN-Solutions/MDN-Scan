@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
 #include <cstring>
 #include <string>
@@ -51,10 +52,13 @@ bool baud_constant(std::uint32_t baud, speed_t& out) {
         std::uint32_t rate;
         speed_t constant;
     };
-    static constexpr Entry kRates[] = {
-        {.rate = 9600, .constant = B9600},       {.rate = 19200, .constant = B19200},
-        {.rate = 38400, .constant = B38400},     {.rate = 57600, .constant = B57600},
-        {.rate = 115200, .constant = B115200},   {.rate = 230400, .constant = B230400},
+    static constexpr auto kRates = std::to_array<Entry>({
+        {.rate = 9600, .constant = B9600},
+        {.rate = 19200, .constant = B19200},
+        {.rate = 38400, .constant = B38400},
+        {.rate = 57600, .constant = B57600},
+        {.rate = 115200, .constant = B115200},
+        {.rate = 230400, .constant = B230400},
 #ifdef B500000
         {.rate = 500000, .constant = B500000},
 #endif
@@ -64,7 +68,7 @@ bool baud_constant(std::uint32_t baud, speed_t& out) {
 #ifdef B2000000
         {.rate = 2000000, .constant = B2000000},
 #endif
-    };
+    });
     for (const auto& e : kRates) {
         if (e.rate == baud) {
             out = e.constant;
@@ -187,19 +191,23 @@ private:
 std::vector<SerialPortInfo> list_serial_ports() {
     std::vector<SerialPortInfo> ports;
 #ifdef __APPLE__
-    constexpr std::string_view kPrefixes[] = {"cu.usbserial", "cu.usbmodem", "cu.SLAB",
-                                              "cu.wch",       "cu.OBD",      "cu.Bluetooth"};
+    constexpr auto kPrefixes = std::to_array<std::string_view>(
+        {"cu.usbserial", "cu.usbmodem", "cu.SLAB", "cu.wch", "cu.OBD", "cu.Bluetooth"});
 #else
     // Built-in ttyS UARTs are left out: Linux creates dozens of them whether or not
     // the hardware exists, and OBD adapters are USB or Bluetooth. They can still
     // be opened by name.
-    constexpr std::string_view kPrefixes[] = {"ttyUSB", "ttyACM", "rfcomm"};
+    constexpr auto kPrefixes = std::to_array<std::string_view>({"ttyUSB", "ttyACM", "rfcomm"});
 #endif
     DIR* dir = ::opendir("/dev");
     if (dir == nullptr) {
         return ports;
     }
+    // readdir() is only unsafe when threads share one DIR stream; this one is
+    // local. readdir_r() is deprecated (POSIX.1-2024).
+    // NOLINTNEXTLINE(concurrency-mt-unsafe)
     while (const dirent* entry = ::readdir(dir)) {
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-array-to-pointer-decay): C API field
         const std::string_view name = entry->d_name;
         for (const auto prefix : kPrefixes) {
             if (name.starts_with(prefix)) {

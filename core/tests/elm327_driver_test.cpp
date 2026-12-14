@@ -43,7 +43,7 @@ std::shared_ptr<FakeState> can_car() {
 }
 
 std::unique_ptr<Elm327> make(const std::shared_ptr<FakeState>& s) {
-    capo::elm327::Options o;
+    const capo::elm327::Options o;
     return std::make_unique<Elm327>(std::make_unique<FakeTransport>(s), o);
 }
 
