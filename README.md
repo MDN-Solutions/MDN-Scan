@@ -112,4 +112,8 @@ changelog.
 
 ## License
 
-See [LICENSE](LICENSE).
+MDN Scan is released under the [MIT License](LICENSE).
+
+The Liberation Sans fonts embedded in the PDF reports
+(`ext-data/assets/fonts`) keep their own license, the SIL Open Font License
+1.1 ([LICENSE-LiberationSans.txt](ext-data/assets/fonts/LICENSE-LiberationSans.txt)).
