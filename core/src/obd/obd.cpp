@@ -1,5 +1,7 @@
 #include "capo/obd/obd.hpp"
 
+#include "capo/vehicle/vin.hpp"
+
 #include <algorithm>
 #include <array>
 #include <map>
@@ -249,10 +251,6 @@ constexpr std::array<PidDefinition, 44> kPids{{
          }},
 }};
 
-bool vin_char(char c) {
-    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z' && c != 'I' && c != 'O' && c != 'Q');
-}
-
 // K-line/J1850: "49 <pid> <seq> b1 b2 b3 b4" per message, possibly several ECUs.
 // CAN: "49 <pid> <count> ...". Returns the payload per ECU.
 std::map<std::uint32_t, std::vector<std::uint8_t>> collect_service09(
@@ -479,8 +477,14 @@ Result<std::vector<SupportedPids>> read_supported_pids(elm327::Elm327& elm) {
 std::span<const PidDefinition> pid_definitions() noexcept { return kPids; }
 
 const PidDefinition* find_pid(std::uint8_t pid) noexcept {
-    const auto* it = std::ranges::find(kPids, pid, &PidDefinition::pid);
-    return it == kPids.end() ? nullptr : &*it;
+    // A loop rather than std::ranges::find: std::array iterators are pointers
+    // in libstdc++/libc++ but classes in MSVC, so `auto*` breaks one of them.
+    for (const auto& def : kPids) {
+        if (def.pid == pid) {
+            return &def;
+        }
+    }
+    return nullptr;
 }
 
 std::vector<PidReading> decode_pid(std::span<const EcuMessage> messages, std::uint8_t pid) {
@@ -527,7 +531,7 @@ std::vector<EcuText> decode_vin(std::span<const EcuMessage> messages, bool can) 
         if (chars.size() > 17) {
             chars = chars.substr(chars.size() - 17);
         }
-        if (chars.size() == 17 && std::ranges::all_of(chars, vin_char)) {
+        if (vehicle::is_valid_vin(chars)) {
             out.push_back({.ecu = ecu, .text = chars, .raw = bytes});
         }
     }
