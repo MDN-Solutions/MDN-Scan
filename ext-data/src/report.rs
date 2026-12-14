@@ -911,11 +911,11 @@ impl GlyphSet {
     fn collect(font: &Font, id: FontId, pages: &[Vec<Op>]) -> Self {
         let mut old: BTreeMap<u16, char> = BTreeMap::new();
         for op in pages.iter().flatten() {
-            if let Op::Text { font: f, text, .. } = op {
-                if *f == id {
-                    for c in text.chars() {
-                        old.entry(font.glyph(c).0).or_insert(c);
-                    }
+            if let Op::Text { font: f, text, .. } = op
+                && *f == id
+            {
+                for c in text.chars() {
+                    old.entry(font.glyph(c).0).or_insert(c);
                 }
             }
         }

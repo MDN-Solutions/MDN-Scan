@@ -463,15 +463,14 @@ impl MdnDatabase {
     #[func]
     fn open(&mut self, path: GString) -> VarDictionary {
         let path = resolve_path(&path);
-        if let Some(parent) = std::path::Path::new(&path).parent() {
-            if !parent.as_os_str().is_empty() {
-                if let Err(source) = std::fs::create_dir_all(parent) {
-                    return fail_data(&DataError::Io {
-                        path: parent.to_owned(),
-                        source,
-                    });
-                }
-            }
+        if let Some(parent) = std::path::Path::new(&path).parent()
+            && !parent.as_os_str().is_empty()
+            && let Err(source) = std::fs::create_dir_all(parent)
+        {
+            return fail_data(&DataError::Io {
+                path: parent.to_owned(),
+                source,
+            });
         }
         match Database::open(&path).and_then(|db| db.schema_version().map(|v| (db, v))) {
             Ok((db, version)) => {

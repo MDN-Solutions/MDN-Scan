@@ -64,7 +64,7 @@ from Olinda, Brazil.
 - CMake 3.25+ and Ninja
 - A C++20 compiler; CI builds with GCC 13, Clang 20 and MSVC 2022 (Clang is
   needed for the `asan`, `tsan` and `fuzz` presets)
-- Rust 1.87+ (`ext-data`); configure with `-DMDN_SCAN_BUILD_RUST=OFF` to skip it
+- Rust 1.89+ (`ext-data`); configure with `-DMDN_SCAN_BUILD_RUST=OFF` to skip it
 - Python 3.11+ (optional): checks that the DTC table matches its source
 - Network access on the first configure: GoogleTest and Corrosion are
   downloaded and verified against pinned hashes/commits

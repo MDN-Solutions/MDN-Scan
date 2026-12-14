@@ -5,15 +5,15 @@ members = ["ext-data"]
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-# gdext 0.4 (api-4-5), used by ext-data, requires Rust 1.87.
-rust-version = "1.87"
+# rusqlite 0.41 (SQLite 3.54, RUSTSEC-2026-0459) requires Rust 1.89; gdext 0.4 needs 1.87.
+rust-version = "1.89"
 publish = false
 repository = "https://github.com/MDN-Solutions/MDN-Scan"
 
 [workspace.dependencies]
 # ext-data: local persistence (SQLite compiled from source, no system library)
 # and PDF reports.
-rusqlite = { version = "0.40", default-features = false, features = ["bundled", "backup"] }
+rusqlite = { version = "0.41", default-features = false, features = ["bundled", "backup"] }
 pdf-writer = "0.15"
 subsetter = "0.2"
 ttf-parser = "0.25"
