@@ -179,7 +179,13 @@ fn assert_pdf_structure(pdf: &[u8]) {
 
 /// Also checked with poppler's `pdftotext` when it is installed.
 fn pdftotext(path: &Path) -> Option<String> {
-    let out = Command::new("pdftotext").arg(path).arg("-").output().ok()?;
+    // The default output encoding is not UTF-8 on Windows.
+    let out = Command::new("pdftotext")
+        .args(["-enc", "UTF-8"])
+        .arg(path)
+        .arg("-")
+        .output()
+        .ok()?;
     out.status
         .success()
         .then(|| String::from_utf8(out.stdout).unwrap())
