@@ -14,10 +14,14 @@ use ext_data::remap::{
     NewRemapProject, ProjectFile, RemapComparison, RemapProject, StoredFileCheck, compare,
     default_store_dir, hex, parse_firmware,
 };
+use ext_data::terminal::single_line;
 use ext_data::{
     DataError, Database, crc32, format_datetime_pt, format_thousands, sha256_hex,
     write_remap_report,
 };
+// Everything printed goes through `ext_data::terminal` (text from files may
+// carry terminal control sequences).
+use ext_data::{safe_eprintln as eprintln, safe_println as println};
 use serde_json::{Value, json};
 
 const USAGE: &str = "\
@@ -450,7 +454,7 @@ fn cmd_inspect(a: &Args) -> CmdResult {
     println!("SHA-256: {}", sha256_hex(&data));
     println!("CRC-32: {:08X}", crc32(&data));
     if let Some(header) = &image.header {
-        println!("Cabeçalho: {header}");
+        println!("Cabeçalho: {}", single_line(header));
     }
     if let Some(start) = image.start_address {
         println!("Endereço de execução: {}", address(start));

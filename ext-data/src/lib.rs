@@ -17,6 +17,7 @@ mod pdf_text;
 pub mod remap;
 mod report;
 mod scan_json;
+pub mod terminal;
 mod validate;
 
 #[cfg(feature = "godot")]

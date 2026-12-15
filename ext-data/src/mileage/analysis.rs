@@ -88,13 +88,16 @@ pub fn analyze(
     let mut candidates: Vec<&MileageObservation> = Vec::new();
     for o in observations {
         if !o.evidence_intact() {
-            run.exclude(o.id, "os dados do registro não conferem com o hash gravado");
+            run.exclude(
+                o.id,
+                "os dados do registro não conferem com a evidência gravada",
+            );
             run.finding(
                 InconsistencyKind::EvidenceAltered,
                 &[o],
                 format!(
-                    "Os campos do registro nº {} não correspondem à impressão digital \
-                     (SHA-256) gravada quando ele foi criado.",
+                    "Os campos do registro nº {} não correspondem à evidência gravada \
+                     quando ele foi criado (SHA-256 e valor convertido em km).",
                     o.id
                 ),
                 &[

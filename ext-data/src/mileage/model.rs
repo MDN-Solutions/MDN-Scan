@@ -128,6 +128,22 @@ impl DistanceUnit {
             Self::Mi => value * KM_PER_MILE,
         }
     }
+
+    /// `value` in this unit as whole kilometres, rounded to nearest; `None`
+    /// if negative, not finite or above [`MAX_KM`].
+    pub(crate) fn to_whole_km(self, value: f64) -> Option<u32> {
+        let km = self.to_km(value);
+        if !km.is_finite() || !(0.0..=MAX_KM).contains(&km) {
+            return None;
+        }
+        // In range 0..=MAX_KM, so the cast cannot truncate.
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "checked to be within 0..=MAX_KM just above"
+        )]
+        Some(km.round() as u32)
+    }
 }
 
 /// How much a value can be trusted. A category with fixed criteria, **not**
@@ -303,17 +319,9 @@ impl NewMileageObservation {
     /// # Errors
     /// [`DataError::InvalidMileage`] for a negative, non-finite or absurd value.
     pub fn km(&self) -> Result<u32> {
-        let km = self.unit.to_km(self.value);
-        if !km.is_finite() || !(0.0..=MAX_KM).contains(&km) {
-            return Err(DataError::InvalidMileage(format!("{}", self.value)));
-        }
-        // In range 0..=MAX_KM, so the cast cannot truncate.
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "checked to be within 0..=MAX_KM just above"
-        )]
-        Ok(km.round() as u32)
+        self.unit
+            .to_whole_km(self.value)
+            .ok_or_else(|| DataError::InvalidMileage(format!("{}", self.value)))
     }
 
     /// The canonical text hashed into `evidence_sha256`.
@@ -389,8 +397,10 @@ fn canonical(c: &Canonical<'_>) -> String {
 pub const PANEL_CHANNEL: &str = "painel";
 
 impl MileageObservation {
-    /// Whether the stored fields still match `evidence_sha256` (false means
-    /// the row was changed outside the application).
+    /// Whether the stored fields still match `evidence_sha256` and `km` is
+    /// still `value` converted (false means the row was changed outside the
+    /// application). `km` is not part of the hashed text, but it is what the
+    /// rules compare.
     #[must_use]
     pub fn evidence_intact(&self) -> bool {
         let text = canonical(&Canonical {
@@ -411,6 +421,7 @@ impl MileageObservation {
             reference: &self.reference,
         });
         sha256_hex(text.as_bytes()) == self.evidence_sha256
+            && self.unit.to_whole_km(self.value) == Some(self.km)
     }
 
     /// Whether the stored raw response decodes to the stored value (only

@@ -287,6 +287,37 @@ fn inspect_and_diff_work_without_a_database() {
 
 // ---------------------------------------------------------- projects --
 
+/// S-record S0 text with control characters.
+fn srec_with_header(header: &[u8]) -> String {
+    let mut bytes = vec![u8::try_from(header.len() + 3).unwrap(), 0, 0];
+    bytes.extend_from_slice(header);
+    let sum = bytes.iter().fold(0u8, |a, b| a.wrapping_add(*b));
+    bytes.push(!sum);
+    let hex: String = bytes.iter().map(|b| format!("{b:02X}")).collect();
+    format!("S0{hex}\nS30908000000DEADBEEFB6\nS70508000000F2\n")
+}
+
+/// The header of a calibration file cannot control the terminal nor forge
+/// output lines; JSON keeps the original text, escaped.
+#[test]
+fn file_header_cannot_control_the_terminal() {
+    let env = Env::new();
+    let header = "EDC\u{1b}[2J\u{7f}\u{9b}1A\r\nSHA-256: falso";
+    let path = env.file("h.srec", srec_with_header(header.as_bytes()).as_bytes());
+
+    let out = env.ok(&["inspect", &path]);
+    assert!(!out.chars().any(|c| c.is_control() && c != '\n'), "{out:?}");
+    assert!(
+        out.contains(r"Cabeçalho: EDC\u001b[2J\u007f\u009b1A\u000d\u000aSHA-256: falso"),
+        "{out}"
+    );
+
+    let raw = env.ok(&["inspect", &path, "--json"]);
+    assert!(!raw.chars().any(|c| c.is_control() && c != '\n'), "{raw:?}");
+    let json: Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(json["header"], header);
+}
+
 #[test]
 fn full_project_flow_with_history_and_report() {
     let env = Env::new();

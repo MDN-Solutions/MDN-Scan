@@ -691,6 +691,70 @@ fn row_edited_outside_the_application_is_detected() {
     assert!(!a.observations_used.contains(&edited));
 }
 
+/// `km` is the column the rules compare: editing only it, and leaving the
+/// hashed `value` alone, must be detected too.
+#[test]
+fn a_row_with_only_the_km_edited_is_reported_and_excluded() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("mdn.db");
+    let mut db = Database::open(&path).unwrap();
+    let v = db
+        .create_vehicle(&common::vehicle_input("ABC1234"))
+        .unwrap()
+        .id;
+    add(&mut db, &record(v, 80_000.0, 0));
+    let edited = add(&mut db, &record(v, 50_000.0, 100));
+    // The rollback is visible before the edit...
+    let before = db.analyze_mileage(v, DEFAULT_TOLERANCE_KM, NOW).unwrap();
+    assert_eq!(
+        before.classification,
+        MileageClassification::PossibleRollback
+    );
+
+    let raw = Connection::open(&path).unwrap();
+    raw.execute_batch("DROP TRIGGER mileage_observations_are_immutable")
+        .unwrap();
+    raw.execute(
+        "UPDATE mileage_observations SET km = 90000 WHERE id = ?1",
+        [edited],
+    )
+    .unwrap();
+
+    // ...and the edit cannot hide it behind a consistent history.
+    let a = db.analyze_mileage(v, DEFAULT_TOLERANCE_KM, NOW).unwrap();
+    assert_eq!(kinds(&a), vec![InconsistencyKind::EvidenceAltered]);
+    assert_eq!(a.classification, MileageClassification::Inconsistent);
+    assert!(!a.observations_used.contains(&edited));
+    assert_eq!(a.latest_km, Some(80_000));
+}
+
+/// The km check must not reject untouched rows: fractions and miles are
+/// rounded the same way when stored and when verified.
+#[test]
+fn untouched_rows_with_fractions_and_miles_are_intact() {
+    let (mut db, v) = db_with_vehicle();
+    for (day, (value, unit)) in [
+        (0.0, DistanceUnit::Km),
+        (80_000.4, DistanceUnit::Km),
+        (80_000.5, DistanceUnit::Km),
+        (50_000.0, DistanceUnit::Mi),
+        (62_137.3, DistanceUnit::Mi),
+        (9_999_999.0, DistanceUnit::Km),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut new = record(v, value, i64::try_from(day).unwrap());
+        new.unit = unit;
+        add(&mut db, &new);
+    }
+    let history = db.mileage_history(v).unwrap();
+    assert_eq!(history.observations.len(), 6);
+    for o in &history.observations {
+        assert!(o.evidence_intact(), "{} {:?} -> {}", o.value, o.unit, o.km);
+    }
+}
+
 #[test]
 fn analysis_is_deterministic() {
     let (mut db, v) = db_with_vehicle();

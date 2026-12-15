@@ -262,6 +262,74 @@ fn imports_an_obd_file_and_reports_unsupported_pids() {
     assert!(stdout(&o).contains("0 registro(s) importado(s); 1 já importado(s)"));
 }
 
+/// An odometer edited directly in the database file is shown by `km analyze`.
+#[test]
+fn analyze_shows_an_odometer_edited_in_the_database() {
+    let dir = tempfile::tempdir().unwrap();
+    let (db, _) = setup(dir.path());
+    for (value, date) in [("80000", "2024-01-10"), ("50000", "2025-01-10")] {
+        let o = km(
+            &db,
+            &["add", "--vehicle-id", "1", "--km", value, "--date", date],
+        );
+        assert!(o.status.success(), "{}", stderr(&o));
+    }
+    let raw = rusqlite::Connection::open(&db).unwrap();
+    raw.execute_batch(
+        "DROP TRIGGER mileage_observations_are_immutable;
+         UPDATE mileage_observations SET km = 90000 WHERE km = 50000;",
+    )
+    .unwrap();
+    drop(raw);
+
+    let o = km(&db, &["analyze", "--vehicle-id", "1", "--json"]);
+    assert!(o.status.success(), "{}", stderr(&o));
+    let json: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(json["classification"], "INCONSISTENT", "{json}");
+    assert_eq!(json["inconsistencies"][0]["kind"], "evidence_altered");
+    assert_eq!(json["latest_km"], 80_000);
+}
+
+/// Text of an OBD file cannot control the terminal nor forge output lines.
+#[test]
+fn obd_file_text_cannot_control_the_terminal() {
+    let dir = tempfile::tempdir().unwrap();
+    let (db, _) = setup(dir.path());
+    let file = dir.path().join("km.json");
+    std::fs::write(
+        &file,
+        r#"{"format":"mdn-scan/mileage-read","version":1,
+            "started_at":"2026-01-10T10:00:00Z","protocol":"CAN",
+            "readings":[{"ecu":"7E8\u001b[2J","service":1,"pid":166,
+                         "raw_hex":"\u009b1A\nRejeitado: nada"}],
+            "warnings":["PID 31\u001b]0;x\u0007\r\nClassificação: Consistente"]}"#,
+    )
+    .unwrap();
+    let o = km(
+        &db,
+        &[
+            "import",
+            "--vehicle-id",
+            "1",
+            "--obd",
+            file.to_str().unwrap(),
+        ],
+    );
+    let text = stdout(&o) + &stderr(&o);
+    assert!(
+        !text.chars().any(|c| c.is_control() && c != '\n'),
+        "{text:?}"
+    );
+    assert!(
+        text.contains(r"Aviso da leitura: PID 31\u001b]0;x\u0007\u000d\u000aClassificação"),
+        "{text}"
+    );
+    assert!(text.contains(r"7E8\u001b[2J"), "{text}");
+    for forged in ["\nClassificação:", "\nRejeitado: nada"] {
+        assert!(!text.contains(forged), "{text}");
+    }
+}
+
 #[test]
 fn mileage_report_separates_evidence_from_declarations() {
     let mut db = Database::open_in_memory().unwrap();

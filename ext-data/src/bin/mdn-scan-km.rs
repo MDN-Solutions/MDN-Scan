@@ -12,10 +12,14 @@ use ext_data::mileage::{
     MileageObservation, MileageQuantity, MileageSource, NewMileageObservation,
     parse_obd_mileage_json,
 };
+use ext_data::terminal::single_line;
 use ext_data::{
     DataError, Database, format_datetime_pt, format_thousands, now_ms, parse_iso8601,
     write_mileage_report,
 };
+// Everything printed goes through `ext_data::terminal` (text from files may
+// carry terminal control sequences).
+use ext_data::{safe_eprintln as eprintln, safe_println as println};
 use serde_json::{Value, json};
 
 const USAGE: &str = "\
@@ -414,7 +418,7 @@ fn print_import(summary: &MileageImportSummary, json_out: bool) {
         summary.already_imported
     );
     for r in &summary.rejected {
-        println!("Rejeitado: {r}");
+        println!("Rejeitado: {}", single_line(r));
     }
 }
 
@@ -534,7 +538,7 @@ fn cmd_import(a: &Args) -> CmdResult {
                     println!("PID {pid:02X}: nenhum módulo informou suporte.");
                 }
                 for w in &read.warnings {
-                    println!("Aviso da leitura: {w}");
+                    println!("Aviso da leitura: {}", single_line(w));
                 }
             }
             summary

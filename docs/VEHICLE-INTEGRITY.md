@@ -77,10 +77,12 @@ Guarantees:
   on any error nothing is stored.
 - **Idempotent imports:** the same inspection value, inspection reading or OBD
   session (identified by the SHA-256 of the document) is never stored twice.
-- **Tamper evidence:** the analysis recomputes each row's SHA-256; a row
+- **Tamper evidence:** the analysis recomputes each row's SHA-256 and checks
+  that the whole km it compares is still the stored value converted; a row
   changed outside the application (for example after dropping the triggers)
   is reported and left out. The hash has no key: it detects edits, it does
-  not prevent them.
+  not prevent them, and someone who recomputes it is not detected. Notes, the
+  import key, the linked inspection and the storage date are not covered.
 - **Cascade:** deleting a vehicle (LGPD erasure) deletes its mileage evidence
   and analyses, like its inspections.
 
@@ -103,7 +105,7 @@ rounded. The tolerance used is stored with each analysis and printed.
 
 | Rule | Finding |
 |---|---|
-| R1 | Row whose fields do not match its SHA-256: `evidence_altered`, excluded |
+| R1 | Row whose fields do not match its SHA-256, or whose km does not match its value: `evidence_altered`, excluded |
 | R2 | Undated: excluded from the chronology; more than one day in the future: `future_date`, excluded |
 | R3 | VIN different from the vehicle's: `vin_mismatch`, excluded from comparisons |
 | R4 | Same km, same channel, same UTC day: `duplicate`, compared once |
