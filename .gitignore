@@ -23,3 +23,6 @@ godot/data/*.db
 .DS_Store
 .vscode/
 .idea/
+
+# Local database folder mounted at /data by docker compose (real data).
+/data/

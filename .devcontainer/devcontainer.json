@@ -1,0 +1,36 @@
+// Development container: the same toolchain as CI (GCC 13, Clang 20,
+// CMake, Ninja, Python 3, Rust), from the "dev" stage of the Dockerfile.
+// No devices are passed in: OBD adapters are used from the host, or over
+// TCP (Wi-Fi adapters). See docs/DOCKER.md.
+{
+  "name": "MDN Scan (C++20 + Rust)",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": "..",
+    "target": "dev"
+  },
+  "remoteUser": "ubuntu",
+  "updateRemoteUserUID": true,
+  // Container builds go to their own folders, so they never reuse a CMake
+  // cache or Cargo output made on the host (different paths and compilers).
+  "containerEnv": {
+    "CARGO_TARGET_DIR": "${containerWorkspaceFolder}/target/devcontainer"
+  },
+  "postCreateCommand": "cmake --preset dev -B build/devcontainer",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cmake-tools",
+        "llvm-vs-code-extensions.vscode-clangd",
+        "rust-lang.rust-analyzer"
+      ],
+      "settings": {
+        "cmake.useCMakePresets": "never",
+        "cmake.buildDirectory": "${workspaceFolder}/build/devcontainer",
+        "clangd.arguments": [
+          "--compile-commands-dir=${workspaceFolder}/build/devcontainer"
+        ]
+      }
+    }
+  }
+}

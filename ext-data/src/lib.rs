@@ -7,9 +7,14 @@
 //! registers the Godot class `MdnDatabase` (see `godot_api.rs`).
 
 mod db;
+mod digest;
 mod error;
 mod format;
+#[macro_use]
 mod model;
+pub mod mileage;
+mod pdf_text;
+pub mod remap;
 mod report;
 mod scan_json;
 mod validate;
@@ -17,7 +22,8 @@ mod validate;
 #[cfg(feature = "godot")]
 mod godot_api;
 
-pub use db::{Database, SCHEMA_VERSION, now_ms};
+pub use db::{Database, DatabaseInit, SCHEMA_VERSION, now_ms};
+pub use digest::{crc32, sha256_hex};
 pub use error::{DataError, Result};
 pub use format::{
     format_datetime_pt, format_decimal_pt, format_thousands, format_time_pt, parse_iso8601,
@@ -29,7 +35,9 @@ pub use model::{
     TimestampMs, Vehicle, VehicleInput, VinComparison, Workshop, ecu_info_label,
 };
 pub use report::{
-    DISCLAIMER, render_inspection_report, render_inspection_report_at, write_inspection_report,
+    DISCLAIMER, REMAP_DISCLAIMER, render_inspection_report, render_inspection_report_at,
+    render_mileage_report_at, render_remap_report_at, write_inspection_report,
+    write_mileage_report, write_remap_report,
 };
 pub use scan_json::{parse_readings_json, parse_scan_json};
 pub use validate::{

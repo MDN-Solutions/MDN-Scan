@@ -23,6 +23,25 @@ pub enum DataError {
         source: std::io::Error,
     },
 
+    /// The database file cannot be created or opened for writing.
+    #[error("cannot open database {path}: {reason}")]
+    CannotOpen {
+        /// File involved.
+        path: PathBuf,
+        /// Reason, in Portuguese.
+        reason: String,
+    },
+
+    /// The file is not a usable MDN Scan database (not SQLite, corrupted,
+    /// broken references). It is left untouched.
+    #[error("invalid database {path}: {reason}")]
+    InvalidDatabase {
+        /// File involved.
+        path: PathBuf,
+        /// Reason, in Portuguese.
+        reason: String,
+    },
+
     /// The database was written by a newer version of the application.
     #[error("database schema version {found} is newer than supported version {supported}")]
     SchemaTooNew {
@@ -102,6 +121,24 @@ pub enum DataError {
     #[error("invalid JSON: {0}")]
     InvalidJson(String),
 
+    /// Mileage value or evidence rejected before being stored (detail in
+    /// Portuguese, shown to the user as is).
+    #[error("invalid mileage data: {0}")]
+    InvalidMileage(String),
+
+    /// Calibration file rejected by its reader (detail in Portuguese).
+    #[error("invalid calibration file: {0}")]
+    InvalidFirmware(String),
+
+    /// Calibration project operation refused (detail in Portuguese).
+    #[error("invalid remap operation: {0}")]
+    InvalidRemap(String),
+
+    /// A stored file is missing or no longer has its recorded SHA-256
+    /// (detail in Portuguese).
+    #[error("integrity check failed: {0}")]
+    Integrity(String),
+
     /// PDF generation failed (embedded font could not be parsed/subset).
     #[error("PDF report error: {0}")]
     Report(String),
@@ -114,6 +151,8 @@ impl DataError {
         match self {
             Self::Sqlite(_) => "database",
             Self::Io { .. } => "io",
+            Self::CannotOpen { .. } => "cannot_open",
+            Self::InvalidDatabase { .. } => "invalid_database",
             Self::SchemaTooNew { .. } => "schema_too_new",
             Self::InvalidPlate(_) => "invalid_plate",
             Self::InvalidVin(_) => "invalid_vin",
@@ -127,6 +166,10 @@ impl DataError {
             Self::InspectionNotInProgress { .. } => "inspection_not_in_progress",
             Self::CorruptValue { .. } => "corrupt_value",
             Self::InvalidJson(_) => "invalid_json",
+            Self::InvalidMileage(_) => "invalid_mileage",
+            Self::InvalidFirmware(_) => "invalid_firmware",
+            Self::InvalidRemap(_) => "invalid_remap",
+            Self::Integrity(_) => "integrity",
             Self::Report(_) => "report",
         }
     }
@@ -139,6 +182,16 @@ impl DataError {
             Self::Io { path, source } => {
                 format!("Erro ao acessar o arquivo {}: {source}", path.display())
             }
+            Self::CannotOpen { path, reason } => format!(
+                "Não foi possível criar ou abrir o banco de dados em {}: {reason}. Verifique se \
+                 a pasta existe e se o usuário atual pode gravar nela.",
+                path.display()
+            ),
+            Self::InvalidDatabase { path, reason } => format!(
+                "O arquivo {} não é um banco de dados válido do MDN Scan ({reason}). Ele não \
+                 foi alterado.",
+                path.display()
+            ),
             Self::SchemaTooNew { .. } => "O banco de dados foi criado por uma versão mais nova \
                  do MDN Scan. Atualize o aplicativo."
                 .to_owned(),
@@ -160,6 +213,10 @@ impl DataError {
                 let what = match *entity {
                     "vehicle" => "Veículo",
                     "inspection" => "Inspeção",
+                    "mileage_observation" => "Registro de quilometragem",
+                    "mileage_analysis" => "Análise de quilometragem",
+                    "remap_project" => "Projeto de calibração",
+                    "remap_project_file" => "Arquivo do projeto",
                     other => other,
                 };
                 format!("{what} nº {id} não encontrado(a).")
@@ -171,6 +228,10 @@ impl DataError {
                 format!("Valor inválido gravado no banco ({column}): \"{value}\".")
             }
             Self::InvalidJson(e) => format!("Dados de diagnóstico inválidos: {e}"),
+            Self::InvalidMileage(e) => format!("Dado de quilometragem inválido: {e}."),
+            Self::InvalidFirmware(e) => format!("Arquivo de calibração inválido: {e}."),
+            Self::InvalidRemap(e) => format!("Operação recusada: {e}."),
+            Self::Integrity(e) => format!("Falha de integridade: {e}."),
             Self::Report(e) => format!("Erro ao gerar o relatório PDF: {e}"),
         }
     }

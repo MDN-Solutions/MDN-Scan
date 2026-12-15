@@ -16,8 +16,18 @@ FetchContent_MakeAvailable(Corrosion)
 corrosion_import_crate(
   MANIFEST_PATH "${PROJECT_SOURCE_DIR}/Cargo.toml"
   CRATES ext-data
-  CRATE_TYPES cdylib
+  CRATE_TYPES cdylib bin
   LOCKED)
+
+# mdn-scan-km (mileage commands, run by `mdn-scan km`) and mdn-scan-remap
+# (ECU calibration files, run by `mdn-scan remap`): built next to the
+# mdn-scan executable so the build tree works like the installed layout.
+foreach(tool IN ITEMS mdn-scan-km mdn-scan-remap)
+  set_target_properties(${tool} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/app")
+  install(IMPORTED_RUNTIME_ARTIFACTS ${tool} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  add_dependencies(mdn-scan ${tool})
+endforeach()
 
 # GDExtension library, loaded by Godot at runtime.
 if(WIN32)

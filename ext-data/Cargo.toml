@@ -12,6 +12,18 @@ repository.workspace = true
 # cdylib: loaded by Godot as a GDExtension. rlib: used by tests.
 crate-type = ["cdylib", "rlib"]
 
+# Mileage integrity commands; run by `mdn-scan km` (C++), which forwards to it.
+# A separate process keeps the C++ executable free of Rust code (Intel CET is
+# required on mdn-scan and Rust does not emit it yet).
+[[bin]]
+name = "mdn-scan-km"
+path = "src/bin/mdn-scan-km.rs"
+
+# ECU calibration (remap) files; run by `mdn-scan remap`, same reasons.
+[[bin]]
+name = "mdn-scan-remap"
+path = "src/bin/mdn-scan-remap.rs"
+
 [dependencies]
 rusqlite.workspace = true
 pdf-writer.workspace = true

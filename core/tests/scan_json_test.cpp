@@ -149,3 +149,20 @@ TEST(ScanJson, EmptyReportUsesNullsAndEmptyLists) {
 }
 
 }  // namespace
+
+// Numbers are written with the shortest text that reads back as the same
+// double: odometer values (PID 0xA6, 0.1 km) must not be rounded.
+TEST(ScanJson, NumbersRoundTripWithoutRounding) {
+    auto reading = [](double v) {
+        capo::diag::Reading r;
+        r.ecu = "7E8";
+        r.pid = 0xA6;
+        r.value = v;
+        return capo::diag::to_json(std::vector<capo::diag::Reading>{r});
+    };
+    EXPECT_NE(reading(123456.7).find(R"("value":123456.7,)"), std::string::npos);
+    EXPECT_NE(reading(429496729.5).find(R"("value":429496729.5,)"), std::string::npos);
+    EXPECT_NE(reading(812.5).find(R"("value":812.5,)"), std::string::npos);
+    EXPECT_NE(reading(0.1).find(R"("value":0.1,)"), std::string::npos);
+    EXPECT_NE(reading(-40).find(R"("value":-40,)"), std::string::npos);
+}

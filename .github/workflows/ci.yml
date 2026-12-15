@@ -5,7 +5,8 @@ name: CI
 #          exploit mitigations. All in parallel: a formatting error does not hide
 #          build or test failures, so one push shows every problem.
 #          Fix formatting locally with scripts/fix-lint.sh.
-# Stage 2  ASan+UBSan, TSan, clang-tidy, libFuzzer, OBD-II emulator tests
+# Stage 2  ASan+UBSan, TSan, clang-tidy, libFuzzer, OBD-II emulator tests,
+#          build and tests inside the Docker image
 # Gate     "CI OK" is the only required status check for branch protection.
 
 on:
@@ -242,13 +243,14 @@ jobs:
           cmake --install "build/${PRESET}" --prefix stage
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
             files=()
-            for file in stage/bin/mdn-scan.exe stage/bin/ext_data.dll; do
+            for file in stage/bin/mdn-scan.exe stage/bin/mdn-scan-km.exe stage/bin/mdn-scan-remap.exe stage/bin/ext_data.dll; do
               if [[ -f "${file}" ]]; then files+=("${file}"); fi
             done
             python scripts/check-hardening-pe.py --require-cet "${files[@]}"
           else
             scripts/check-hardening.sh --require-cet stage/bin/mdn-scan
-            scripts/check-hardening.sh stage/lib/*.so
+            # Rust code: no Intel CET yet (see scripts/check-hardening.sh).
+            scripts/check-hardening.sh stage/bin/mdn-scan-km stage/bin/mdn-scan-remap stage/lib/*.so
           fi
 
       - name: Upload test results
@@ -406,11 +408,39 @@ jobs:
         if: always()
         run: cat "${RUNNER_TEMP}/elm.log"
 
+  docker:
+    name: Docker image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The test stage builds with the ci-gcc preset and runs every C++ and
+      # Rust test inside the container: the build fails if any test fails.
+      - name: Build and test in the container
+        run: docker build --progress plain --target test --tag mdn-scan:test .
+      - name: Runtime image
+        run: |
+          docker compose build runtime
+          docker run --rm --network none mdn-scan:local --version
+          docker run --rm --network none mdn-scan:local km --help
+          docker run --rm --network none mdn-scan:local remap --help
+          docker run --rm --network none --entrypoint mdn-scan-km mdn-scan:local --version
+          docker run --rm --network none --entrypoint mdn-scan-remap mdn-scan:local --version
+      # km init creates the database in a bind-mounted folder, as the folder's
+      # owner, and it is still there after the container is removed; the same
+      # for a remap project, its stored files and its PDF report.
+      - name: Database persistence in /data
+        run: scripts/test-docker-data.sh
+
   # ------------------------------------------------------------------- gate --
   ci-ok:
     name: CI OK
     if: always()
-    needs: [rustfmt, clang-format, typos, workflows, scripts, clippy, build, sanitizers, clang-tidy, fuzz, obd-emulator]
+    needs: [rustfmt, clang-format, typos, workflows, scripts, clippy, build, sanitizers, clang-tidy, fuzz, obd-emulator, docker]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

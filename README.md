@@ -41,6 +41,16 @@ from Olinda, Brazil.
 - **Live data:** real-time sensor readings (PIDs).
 - **Workshop records:** vehicle registration, history, assessments and PDF
   reports.
+- **Mileage integrity:** odometer history from inspections, OBD-II readings
+  (PIDs 0xA6, 0x31, 0x21) and documents, stored append-only with their raw
+  evidence; deterministic analysis that reports patterns and their possible
+  legitimate explanations, never a verdict of tampering. See
+  [docs/VEHICLE-INTEGRITY.md](docs/VEHICLE-INTEGRITY.md).
+- **ECU calibration files (remap):** BIN, Intel HEX and S-record files kept
+  unchanged in two read-only copies with SHA-256 and CRC-32, ORI/MOD projects
+  with an append-only history, byte comparison by address and a PDF report.
+  Read and analysis only: nothing is written to the ECU, no map is guessed and
+  no ECU checksum is corrected. See [docs/ECU-REMAP.md](docs/ECU-REMAP.md).
 - **Secure by design:** memory-safe Rust where possible, hardened C++20
   binaries, fuzzed parsers and a signed release pipeline.
 
@@ -95,12 +105,40 @@ build/dev/app/mdn-scan scan --port /dev/ttyUSB0      # or --tcp 192.168.0.10:350
 build/dev/app/mdn-scan scan --port COM3 --output scan.json
 ```
 
+Mileage integrity (`mdn-scan km`; the database commands need the Rust build):
+
+```bash
+build/dev/app/mdn-scan km init    --db mdn.db       # creates/updates the database; never erases
+build/dev/app/mdn-scan km read --port /dev/ttyUSB0 --output km.json   # vehicle, read-only
+build/dev/app/mdn-scan km import  --db mdn.db --vehicle-id 1 --obd km.json
+build/dev/app/mdn-scan km import  --db mdn.db --inspection 12
+build/dev/app/mdn-scan km add     --db mdn.db --vehicle-id 1 --km 85000 \
+    --date 2025-03-10 --source historical --reference "NF 4471"
+build/dev/app/mdn-scan km history --db mdn.db --vehicle-id 1
+build/dev/app/mdn-scan km analyze --db mdn.db --vehicle-id 1 [--save] [--json]
+build/dev/app/mdn-scan km report  --db mdn.db --vehicle-id 1 --output km.pdf
+```
+
+ECU calibration files (`mdn-scan remap`; files only, never the ECU):
+
+```bash
+build/dev/app/mdn-scan remap diff original.hex modificado.bin --base 0x08000000
+build/dev/app/mdn-scan remap init    --db mdn.db
+build/dev/app/mdn-scan remap new     --db mdn.db --name "Amarok stage 1" --plate ABC1D23
+build/dev/app/mdn-scan remap import  --db mdn.db --project 1 --role ori --file original.hex
+build/dev/app/mdn-scan remap import  --db mdn.db --project 1 --role mod --file stage1.bin --base 0x08000000
+build/dev/app/mdn-scan remap compare --db mdn.db --project 1 --mod 2
+build/dev/app/mdn-scan remap report  --db mdn.db --project 1 --output projeto-1.pdf
+```
+
 On Linux, serial access needs the `dialout` group. Godot loads the data
 library from `godot/bin/` (see `godot/bin/mdn_data.gdextension`); the C++
 bridge `ext-diag` is not written yet, so `mdn_diag.gdextension` has no library
 to load for now.
 
 Pipeline details (CI, security, releases) are in [docs/PIPELINE.md](docs/PIPELINE.md).
+Building and testing in a container (Linux, macOS Intel), the development
+container and the command-line image: [docs/DOCKER.md](docs/DOCKER.md).
 
 ## Contributing
 
