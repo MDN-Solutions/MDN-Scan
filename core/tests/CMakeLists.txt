@@ -11,6 +11,7 @@ add_executable(capo_core_tests
   elm327_driver_test.cpp
   obd_test.cpp
   scan_json_test.cpp
+  mileage_test.cpp
 )
 
 mdn_scan_target_defaults(capo_core_tests)

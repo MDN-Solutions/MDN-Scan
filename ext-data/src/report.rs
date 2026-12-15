@@ -5,7 +5,7 @@
 //! written as a CID font with a `ToUnicode` map, so accented Portuguese text
 //! renders identically everywhere and can be copied/extracted.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use pdf_writer::types::{CidFontType, FontFlags, SystemInfo};
@@ -21,10 +21,16 @@ use crate::error::{DataError, Result};
 use crate::format::{
     format_datetime_pt, format_decimal_pt, format_thousands, format_time_pt, format_utc_offset,
 };
+use crate::mileage::{
+    DistanceUnit, MileageAnalysis, MileageClassification, MileageHistory, MileageObservation,
+};
 use crate::model::{
     InspectionDetail, InspectionStatus, TimestampMs, VinComparison, Workshop, ecu_info_label,
 };
 use crate::validate::display_plate;
+
+mod remap;
+pub use remap::{REMAP_DISCLAIMER, render_remap_report_at, write_remap_report};
 
 /// Fixed disclaimer printed in the footer of every page.
 pub const DISCLAIMER: &str = "Este relatório reflete os dados fornecidos pelos módulos \
@@ -147,6 +153,10 @@ impl Font {
         Self::glyph_id(&self.charmap, c).unwrap_or(self.fallback)
     }
 
+    fn has_glyph(&self, c: char) -> bool {
+        Self::glyph_id(&self.charmap, c).is_some_and(|g| g != 0)
+    }
+
     /// Advance of a glyph in 1/1000 em.
     fn advance(&self, g: u16) -> f32 {
         self.advances.advance_width(GlyphId::from(g)).unwrap_or(0.0) * self.scale
@@ -183,18 +193,17 @@ impl Fonts {
     }
 }
 
-/// Removes control characters (they have no glyph).
-fn clean(text: &str) -> String {
-    text.chars()
-        .map(|c| if c.is_control() && c != '\n' { ' ' } else { c })
-        .collect()
+/// Text as it will be drawn with `font` (see [`crate::pdf_text`]): emoji
+/// removed, accents composed, missing characters shown by code point.
+fn clean(font: &Font, text: &str) -> String {
+    crate::pdf_text::prepare(text, |c| font.has_glyph(c))
 }
 
 /// Greedy word wrap; words wider than `max_w` are broken by character.
 /// Always returns at least one line.
 fn wrap(font: &Font, text: &str, size: f32, max_w: f32) -> Vec<String> {
     let mut lines = Vec::new();
-    for paragraph in clean(text).split('\n') {
+    for paragraph in clean(font, text).split('\n') {
         let mut line = String::new();
         for word in paragraph.split_whitespace() {
             let candidate = if line.is_empty() {
@@ -293,7 +302,7 @@ impl<'f> Layout<'f> {
             font,
             size,
             color,
-            text: clean(text),
+            text: clean(self.fonts.get(font), text),
         });
     }
 
@@ -345,26 +354,31 @@ impl<'f> Layout<'f> {
         self.y -= h + 5.0;
     }
 
-    /// Label/value rows (label in bold on the left).
+    /// Label/value rows (label in bold on the left). A label wider than its
+    /// column wraps inside it instead of running into the value.
     fn fields(&mut self, rows: &[(&str, String, Rgb)]) {
         let label_w = 150.0;
+        let gutter = 8.0;
         let value_w = CONTENT_W - label_w;
         let lh = Self::line_height(BODY_SIZE);
         for (label, value, color) in rows {
-            let lines = wrap(&self.fonts.regular, value, BODY_SIZE, value_w);
-            for (i, line) in lines.iter().enumerate() {
+            let labels = wrap(&self.fonts.bold, label, BODY_SIZE, label_w - gutter);
+            let values = wrap(&self.fonts.regular, value, BODY_SIZE, value_w);
+            for i in 0..labels.len().max(values.len()) {
                 self.ensure(lh);
-                if i == 0 {
+                if let Some(label) = labels.get(i) {
                     self.text(MARGIN_X, self.y, FontId::Bold, BODY_SIZE, BLACK, label);
                 }
-                self.text(
-                    MARGIN_X + label_w,
-                    self.y,
-                    FontId::Regular,
-                    BODY_SIZE,
-                    *color,
-                    line,
-                );
+                if let Some(value) = values.get(i) {
+                    self.text(
+                        MARGIN_X + label_w,
+                        self.y,
+                        FontId::Regular,
+                        BODY_SIZE,
+                        *color,
+                        value,
+                    );
+                }
                 self.y -= lh;
             }
         }
@@ -517,37 +531,14 @@ pub fn render_inspection_report_at(
     let insp = &detail.inspection;
     let veh = &detail.vehicle;
     let plate = display_plate(&veh.plate);
-    let workshop_name = if workshop.name.trim().is_empty() {
-        "Oficina não cadastrada".to_owned()
-    } else {
-        workshop.name.trim().to_owned()
-    };
+    let workshop_name = workshop_name(workshop);
 
     let running = format!(
         "{workshop_name} — Relatório de diagnóstico — Placa {plate} — Inspeção nº {} (continuação)",
         insp.id
     );
     let mut l = Layout::new(&fonts, running);
-
-    // Workshop header.
-    l.text(MARGIN_X, l.y, FontId::Bold, 15.0, ACCENT, &workshop_name);
-    l.y -= Layout::line_height(15.0);
-    for line in [workshop.address.trim(), workshop.phone.trim()] {
-        if !line.is_empty() {
-            l.paragraph(line, FontId::Regular, BODY_SIZE, GRAY);
-        }
-    }
-    if !workshop.technician_name.trim().is_empty() {
-        l.paragraph(
-            &format!("Técnico responsável: {}", workshop.technician_name.trim()),
-            FontId::Regular,
-            BODY_SIZE,
-            GRAY,
-        );
-    }
-    l.gap(4.0);
-    l.rule(1.0);
-    l.gap(10.0);
+    workshop_header(&mut l, workshop);
     l.text(
         MARGIN_X,
         l.y,
@@ -850,9 +841,75 @@ pub fn render_inspection_report_at(
         BLACK,
     );
 
+    let title = format!(
+        "Relatório de diagnóstico — {plate} — inspeção nº {}",
+        insp.id
+    );
+    finish_document(&fonts, l, generated_at, tz, &title)
+}
+
+fn workshop_name(workshop: &Workshop) -> String {
+    if workshop.name.trim().is_empty() {
+        "Oficina não cadastrada".to_owned()
+    } else {
+        workshop.name.trim().to_owned()
+    }
+}
+
+/// Workshop name, address, phone and technician, then a rule.
+fn workshop_header(l: &mut Layout<'_>, workshop: &Workshop) {
+    l.text(
+        MARGIN_X,
+        l.y,
+        FontId::Bold,
+        15.0,
+        ACCENT,
+        &workshop_name(workshop),
+    );
+    l.y -= Layout::line_height(15.0);
+    for line in [workshop.address.trim(), workshop.phone.trim()] {
+        if !line.is_empty() {
+            l.paragraph(line, FontId::Regular, BODY_SIZE, GRAY);
+        }
+    }
+    if !workshop.technician_name.trim().is_empty() {
+        l.paragraph(
+            &format!("Técnico responsável: {}", workshop.technician_name.trim()),
+            FontId::Regular,
+            BODY_SIZE,
+            GRAY,
+        );
+    }
+    l.gap(4.0);
+    l.rule(1.0);
+    l.gap(10.0);
+}
+
+/// Adds the footer (disclaimer, issue date, page numbers) to every page and
+/// writes the PDF.
+fn finish_document(
+    fonts: &Fonts,
+    l: Layout<'_>,
+    generated_at: TimestampMs,
+    tz: i32,
+    title: &str,
+) -> Result<Vec<u8>> {
+    finish_document_with(fonts, l, generated_at, tz, title, DISCLAIMER)
+}
+
+/// [`finish_document`] with another footer disclaimer (reports that do not
+/// come from a reading of the vehicle's modules).
+fn finish_document_with(
+    fonts: &Fonts,
+    l: Layout<'_>,
+    generated_at: TimestampMs,
+    tz: i32,
+    title: &str,
+    disclaimer: &str,
+) -> Result<Vec<u8>> {
     let mut pages = l.finish();
     let total = pages.len();
-    let footer_lines = wrap(&fonts.regular, DISCLAIMER, FOOTER_SIZE, CONTENT_W);
+    let footer_lines = wrap(&fonts.regular, disclaimer, FOOTER_SIZE, CONTENT_W);
     let issued = format!(
         "Emitido em {} ({}) · MDN Scan {}",
         format_datetime_pt(generated_at, tz),
@@ -860,14 +917,432 @@ pub fn render_inspection_report_at(
         crate::version()
     );
     for (index, page) in pages.iter_mut().enumerate() {
-        add_footer(page, &fonts, &footer_lines, &issued, index + 1, total);
+        add_footer(page, fonts, &footer_lines, &issued, index + 1, total);
+    }
+    write_pdf(fonts, &pages, title)
+}
+
+// ------------------------------------------------------ mileage report --
+
+/// Renders the mileage integrity report of a vehicle as PDF bytes.
+///
+/// The report keeps three kinds of content apart: **electronic evidence**
+/// (values read from modules, with their raw bytes), **declared information**
+/// (values typed by people or taken from documents) and the **system
+/// inference** (classification and findings of the rules), which is never
+/// presented as a proof of tampering.
+///
+/// # Errors
+/// [`DataError::Report`] if the embedded font cannot be processed.
+pub fn render_mileage_report_at(
+    history: &MileageHistory,
+    analysis: &MileageAnalysis,
+    workshop: &Workshop,
+    generated_at: TimestampMs,
+) -> Result<Vec<u8>> {
+    let fonts = Fonts::load()?;
+    let tz = workshop.utc_offset_minutes;
+    let veh = &history.vehicle;
+    let plate = display_plate(&veh.plate);
+    let running = format!(
+        "{} — Integridade de quilometragem — Placa {plate} (continuação)",
+        workshop_name(workshop)
+    );
+    let mut l = Layout::new(&fonts, running);
+    workshop_header(&mut l, workshop);
+    l.text(
+        MARGIN_X,
+        l.y,
+        FontId::Bold,
+        14.0,
+        BLACK,
+        "Relatório de Integridade de Quilometragem",
+    );
+    l.y -= Layout::line_height(14.0);
+    let number = analysis.id.map_or_else(
+        || "Análise não gravada".to_owned(),
+        |id| format!("Análise nº {id}"),
+    );
+    l.paragraph(
+        &format!(
+            "{number} · Placa {plate} · Emitido em {} ({})",
+            format_datetime_pt(generated_at, tz),
+            format_utc_offset(tz)
+        ),
+        FontId::Regular,
+        BODY_SIZE,
+        GRAY,
+    );
+
+    mileage_vehicle_section(&mut l, history, &plate);
+    mileage_analysis_section(&mut l, analysis, tz);
+    mileage_evidence_sections(&mut l, history, tz);
+    mileage_modules_section(&mut l, history);
+    mileage_findings_section(&mut l, analysis);
+    mileage_limitations_section(&mut l, analysis);
+
+    l.section("Conclusão (inferência do sistema)", 30.0);
+    l.paragraph(
+        &format!(
+            "{}. {} Esta conclusão foi obtida por regras automáticas (versão {}) aplicadas \
+             aos registros acima; não é laudo pericial nem prova de adulteração e deve ser \
+             confirmada por inspeção física do veículo e dos documentos.",
+            analysis.classification.label_pt(),
+            analysis.justification,
+            analysis.rules_version
+        ),
+        FontId::Regular,
+        BODY_SIZE,
+        BLACK,
+    );
+
+    let title = format!("Integridade de quilometragem — {plate}");
+    finish_document(&fonts, l, generated_at, tz, &title)
+}
+
+/// Renders the mileage report (stamped now) and writes it to `path`.
+///
+/// # Errors
+/// [`DataError::Report`] or [`DataError::Io`].
+pub fn write_mileage_report(
+    history: &MileageHistory,
+    analysis: &MileageAnalysis,
+    workshop: &Workshop,
+    path: impl AsRef<Path>,
+) -> Result<()> {
+    let bytes = render_mileage_report_at(history, analysis, workshop, now_ms())?;
+    let path = path.as_ref();
+    std::fs::write(path, bytes).map_err(|source| DataError::Io {
+        path: path.to_owned(),
+        source,
+    })
+}
+
+/// Value as given (one decimal when it has one) and unit; miles also in km.
+fn mileage_value(o: &MileageObservation) -> String {
+    let unit = o.unit.as_str();
+    let tenths = (o.value * 10.0).round();
+    let text = if tenths % 10.0 == 0.0 {
+        format!("{} {unit}", format_thousands(u64::from(o.km_as_given())))
+    } else {
+        format!(
+            "{},{} {unit}",
+            format_thousands(u64::from(o.km_as_given())),
+            (tenths % 10.0).abs()
+        )
+    };
+    if o.unit == DistanceUnit::Mi {
+        format!("{text} ({} km)", format_thousands(u64::from(o.km)))
+    } else {
+        text
+    }
+}
+
+fn observed(o: &MileageObservation, tz: i32) -> String {
+    o.observed_at
+        .map_or_else(|| "Sem data".to_owned(), |t| format_datetime_pt(t, tz))
+}
+
+fn mileage_vehicle_section(l: &mut Layout<'_>, history: &MileageHistory, plate: &str) {
+    let veh = &history.vehicle;
+    let make_model = format!("{} {}", veh.make, veh.model);
+    l.section("Veículo", 40.0);
+    l.fields(&[
+        ("Placa", plate.to_owned(), BLACK),
+        ("Marca / modelo", or_dash(&make_model), BLACK),
+        (
+            "Ano modelo",
+            veh.model_year
+                .map_or_else(|| EM_DASH.to_owned(), |y| y.to_string()),
+            BLACK,
+        ),
+        (
+            "VIN cadastrado",
+            veh.vin
+                .clone()
+                .unwrap_or_else(|| "Não cadastrado".to_owned()),
+            BLACK,
+        ),
+    ]);
+}
+
+fn mileage_analysis_section(l: &mut Layout<'_>, a: &MileageAnalysis, tz: i32) {
+    let color = match a.classification {
+        MileageClassification::Consistent | MileageClassification::InsufficientData => BLACK,
+        _ => ATTENTION,
+    };
+    l.section("Resultado da análise (inferência do sistema)", 40.0);
+    l.fields(&[
+        (
+            "Data da análise",
+            format!(
+                "{} ({})",
+                format_datetime_pt(a.analyzed_at, tz),
+                format_utc_offset(tz)
+            ),
+            BLACK,
+        ),
+        (
+            "Classificação",
+            a.classification.label_pt().to_owned(),
+            color,
+        ),
+        (
+            "Quilometragem mais recente",
+            a.latest_km.map_or_else(
+                || "Nenhum registro com data".to_owned(),
+                |km| {
+                    format!(
+                        "{} km (registro nº {})",
+                        format_thousands(u64::from(km)),
+                        a.latest_observation_id.unwrap_or_default()
+                    )
+                },
+            ),
+            BLACK,
+        ),
+        (
+            "Registros comparados",
+            a.observations_used.len().to_string(),
+            BLACK,
+        ),
+        (
+            "Regras",
+            format!(
+                "versão {}, tolerância de {} km",
+                a.rules_version, a.tolerance_km
+            ),
+            BLACK,
+        ),
+    ]);
+    l.paragraph(&a.justification, FontId::Regular, BODY_SIZE, BLACK);
+}
+
+fn mileage_evidence_sections(l: &mut Layout<'_>, history: &MileageHistory, tz: i32) {
+    let (electronic, declared): (Vec<&MileageObservation>, Vec<&MileageObservation>) = history
+        .observations
+        .iter()
+        .partition(|o| !o.source.is_declared());
+
+    l.section("Evidências eletrônicas (lidas dos módulos)", 40.0);
+    if electronic.is_empty() {
+        l.paragraph(
+            "Nenhuma leitura eletrônica registrada.",
+            FontId::Regular,
+            BODY_SIZE,
+            GRAY,
+        );
+    } else {
+        let rows: Vec<Vec<String>> = electronic
+            .iter()
+            .map(|o| {
+                vec![
+                    o.id.to_string(),
+                    observed(o, tz),
+                    mileage_value(o),
+                    format!(
+                        "{} (PID {:02X})",
+                        o.quantity.label_pt(),
+                        o.pid.unwrap_or_default()
+                    ),
+                    o.module_label(),
+                    o.raw_response.clone(),
+                    o.confidence().label_pt().to_owned(),
+                ]
+            })
+            .collect();
+        l.table(
+            &[
+                Col {
+                    header: "Nº",
+                    width: 28.0,
+                },
+                Col {
+                    header: "Data",
+                    width: 72.0,
+                },
+                Col {
+                    header: "Valor",
+                    width: 70.0,
+                },
+                Col {
+                    header: "Grandeza",
+                    width: 110.0,
+                },
+                Col {
+                    header: "Módulo",
+                    width: 62.0,
+                },
+                Col {
+                    header: "Resposta bruta",
+                    width: 109.0,
+                },
+                Col {
+                    header: "Confiança",
+                    width: CONTENT_W - 451.0,
+                },
+            ],
+            &rows,
+        );
     }
 
-    let title = format!(
-        "Relatório de diagnóstico — {plate} — inspeção nº {}",
-        insp.id
+    l.section("Informações declaradas (pessoas e documentos)", 40.0);
+    if declared.is_empty() {
+        l.paragraph(
+            "Nenhum valor declarado registrado.",
+            FontId::Regular,
+            BODY_SIZE,
+            GRAY,
+        );
+    } else {
+        let rows: Vec<Vec<String>> = declared
+            .iter()
+            .map(|o| {
+                vec![
+                    o.id.to_string(),
+                    observed(o, tz),
+                    mileage_value(o),
+                    o.source.label_pt().to_owned(),
+                    or_dash(&o.origin),
+                    or_dash(&o.reference),
+                    o.confidence().label_pt().to_owned(),
+                ]
+            })
+            .collect();
+        l.table(
+            &[
+                Col {
+                    header: "Nº",
+                    width: 28.0,
+                },
+                Col {
+                    header: "Data",
+                    width: 72.0,
+                },
+                Col {
+                    header: "Valor",
+                    width: 70.0,
+                },
+                Col {
+                    header: "Fonte",
+                    width: 90.0,
+                },
+                Col {
+                    header: "Origem",
+                    width: 95.0,
+                },
+                Col {
+                    header: "Referência",
+                    width: 96.0,
+                },
+                Col {
+                    header: "Confiança",
+                    width: CONTENT_W - 451.0,
+                },
+            ],
+            &rows,
+        );
+    }
+    l.paragraph(
+        "Confiança: Alta = leitura eletrônica com data cuja resposta bruta confere com o \
+         valor; Média = valor com data informado em inspeção ou com documento de referência; \
+         Baixa = demais casos. É uma categoria com critérios fixos, não uma probabilidade.",
+        FontId::Regular,
+        FOOTER_SIZE,
+        GRAY,
     );
-    write_pdf(&fonts, &pages, &title)
+}
+
+fn mileage_modules_section(l: &mut Layout<'_>, history: &MileageHistory) {
+    let mut modules: BTreeMap<String, (usize, BTreeSet<String>)> = BTreeMap::new();
+    for o in &history.observations {
+        let entry = modules.entry(o.module_label()).or_default();
+        entry.0 += 1;
+        if !o.protocol.trim().is_empty() {
+            entry.1.insert(o.protocol.trim().to_owned());
+        }
+    }
+    l.section("Módulos e origens", 20.0);
+    if modules.is_empty() {
+        l.paragraph("Nenhum registro.", FontId::Regular, BODY_SIZE, GRAY);
+    }
+    for (module, (count, protocols)) in &modules {
+        let protocols = if protocols.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " — protocolo: {}",
+                protocols.iter().cloned().collect::<Vec<_>>().join(", ")
+            )
+        };
+        l.paragraph(
+            &format!("• {module}: {count} registro(s){protocols}"),
+            FontId::Regular,
+            BODY_SIZE,
+            BLACK,
+        );
+    }
+}
+
+fn mileage_findings_section(l: &mut Layout<'_>, a: &MileageAnalysis) {
+    l.section("Inconsistências encontradas (inferência do sistema)", 30.0);
+    if a.inconsistencies.is_empty() {
+        l.paragraph(
+            "Nenhuma inconsistência encontrada pelas regras.",
+            FontId::Regular,
+            BODY_SIZE,
+            BLACK,
+        );
+    }
+    for f in &a.inconsistencies {
+        let ids = f
+            .observation_ids
+            .iter()
+            .map(|id| format!("nº {id}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        l.paragraph(
+            &format!(
+                "{} — registros {ids} — confiança {}",
+                f.kind.label_pt(),
+                f.confidence.label_pt().to_lowercase()
+            ),
+            FontId::Bold,
+            BODY_SIZE,
+            ATTENTION,
+        );
+        l.paragraph(&f.justification, FontId::Regular, BODY_SIZE, BLACK);
+        if !f.possible_explanations.is_empty() {
+            l.paragraph(
+                &format!(
+                    "Possíveis explicações legítimas: {}.",
+                    f.possible_explanations.join("; ")
+                ),
+                FontId::Regular,
+                BODY_SIZE,
+                GRAY,
+            );
+        }
+        l.gap(3.0);
+    }
+    if !a.observations_excluded.is_empty() {
+        l.section("Registros fora da comparação", 20.0);
+        for e in &a.observations_excluded {
+            l.paragraph(
+                &format!("• Registro nº {}: {}", e.observation_id, e.reason),
+                FontId::Regular,
+                BODY_SIZE,
+                BLACK,
+            );
+        }
+    }
+}
+
+fn mileage_limitations_section(l: &mut Layout<'_>, a: &MileageAnalysis) {
+    l.section("Limitações", 20.0);
+    for item in &a.limitations {
+        l.paragraph(&format!("• {item}"), FontId::Regular, BODY_SIZE, BLACK);
+    }
 }
 
 fn add_footer(
@@ -910,7 +1385,7 @@ fn add_footer(
         text: issued.to_owned(),
     });
     let page_label = format!("Página {n} de {total}");
-    let w = fonts.regular.width(&page_label, FOOTER_SIZE);
+    let w = fonts.bold.width(&page_label, FOOTER_SIZE);
     page.push(Op::Text {
         x: PAGE_W - MARGIN_X - w,
         y: y - FOOTER_SIZE * 0.93,
@@ -936,7 +1411,12 @@ impl GlyphSet {
                 && *f == id
             {
                 for c in text.chars() {
-                    old.entry(font.glyph(c)).or_insert(c);
+                    // A character drawn with the fallback glyph is extracted
+                    // as what is visible ('?'), never as the original one, so
+                    // copying text gives what the page shows. (Text is
+                    // prepared first, so the fallback is a last resort.)
+                    let drawn = if font.has_glyph(c) { c } else { '?' };
+                    old.entry(font.glyph(c)).or_insert(drawn);
                 }
             }
         }
@@ -1188,6 +1668,82 @@ mod tests {
         for c in ['漢', '🚗', '\u{FFFF}'] {
             assert_eq!(font.glyph(c), font.fallback, "{c:?}");
         }
+    }
+
+    /// After preparation nothing is drawn with the fallback glyph: every
+    /// character that reaches the page has its own glyph in the real font,
+    /// and the technical symbols of a diagnosis are kept as they are.
+    #[test]
+    fn prepared_text_never_needs_the_fallback_glyph() {
+        let fonts = Fonts::load().unwrap();
+        let technical = "± ≤ ≥ ≠ ≈ Ω µ ° ‰ € ½ ¼ ¾ ² ³ × ÷ → ← ↑ ↓ • … — – “ ” ‘ ’ § º ª ©";
+        let hostile = "🚗👍🏽 漢字 ✅ ⚠\u{FE0F} 🇧🇷 \u{FFFD} \u{FFFF} \u{10FFFF} ℃ \u{7} a\u{0303}";
+        for font in [&fonts.regular, &fonts.bold] {
+            assert_eq!(clean(font, technical), technical);
+            for text in [technical, hostile] {
+                let prepared = clean(font, text);
+                for c in prepared.chars() {
+                    assert!(font.has_glyph(c), "{c:?} in {prepared:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn long_labels_wrap_inside_their_column() {
+        let fonts = Fonts::load().unwrap();
+        let mut layout = Layout::new(&fonts, String::new());
+        layout.fields(&[
+            (
+                "Códigos informados pelo módulo de controle do motor",
+                "—".to_owned(),
+                BLACK,
+            ),
+            ("Placa", "ABC1D23".to_owned(), BLACK),
+        ]);
+        let pages = layout.finish();
+        let mut labels = 0;
+        for op in pages.iter().flatten() {
+            if let Op::Text {
+                x,
+                font: FontId::Bold,
+                size,
+                text,
+                ..
+            } = op
+                && close(*x, MARGIN_X)
+            {
+                labels += 1;
+                let right = x + fonts.bold.width(text, *size);
+                assert!(
+                    right <= MARGIN_X + 150.0 - 8.0 + 0.01,
+                    "{text:?} ends at {right}"
+                );
+            }
+        }
+        // The long label took more than one line; the short one did not wrap.
+        assert!(labels >= 3, "{labels}");
+    }
+
+    /// The page number is right-aligned with the font it is drawn in.
+    #[test]
+    fn page_number_ends_at_the_right_margin() {
+        let fonts = Fonts::load().unwrap();
+        let mut page = Vec::new();
+        add_footer(&mut page, &fonts, &[], "Emitido", 12, 34);
+        let Some(Op::Text {
+            x,
+            font,
+            size,
+            text,
+            ..
+        }) = page.last()
+        else {
+            panic!("no page number");
+        };
+        assert_eq!(text, "Página 12 de 34");
+        let right = x + fonts.get(*font).width(text, *size);
+        assert!(close(right, PAGE_W - MARGIN_X), "ends at {right}");
     }
 
     #[test]

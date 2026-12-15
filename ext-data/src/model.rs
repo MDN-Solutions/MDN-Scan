@@ -10,12 +10,10 @@
 //! the VIN read from each ECU (which may differ from the registered one), the
 //! odometer value typed by the mechanic, each reading with its capture time,
 //! ECU address and raw response bytes (`raw_hex`), and per-ECU identification
-//! (calibration IDs, CVN). A future feature can build mileage analysis,
-//! cross-module comparison and failure history (DTCs per vehicle over time)
-//! on top of this data. This crate deliberately makes **no** integrity
-//! judgment: it only stores and reports what the modules returned.
-
-use crate::error::{DataError, Result};
+//! (calibration IDs, CVN). The mileage analysis ([`crate::mileage`]) is built
+//! on this data: it copies odometer evidence into its own append-only history
+//! and reports patterns with their possible explanations, never a verdict.
+//! Inspections themselves only store and report what the modules returned.
 
 /// UTC Unix epoch timestamp in milliseconds.
 pub type TimestampMs = i64;
@@ -38,11 +36,11 @@ macro_rules! text_enum {
             /// Parses the stable key stored in the database.
             ///
             /// # Errors
-            /// [`DataError::CorruptValue`] for an unknown key.
-            pub fn parse(key: &str) -> Result<Self> {
+            /// [`crate::DataError::CorruptValue`] for an unknown key.
+            pub fn parse(key: &str) -> $crate::error::Result<Self> {
                 match key {
                     $($key => Ok(Self::$variant),)+
-                    other => Err(DataError::CorruptValue {
+                    other => Err($crate::error::DataError::CorruptValue {
                         column: $column,
                         value: other.to_owned(),
                     }),

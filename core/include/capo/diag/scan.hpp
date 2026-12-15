@@ -76,6 +76,16 @@ using Progress = std::function<void(std::string_view step)>;
 [[nodiscard]] std::string utc_now_iso8601();
 [[nodiscard]] int current_year();
 
+/// Whether a failure ends the session (adapter or link lost) rather than
+/// just one step.
+[[nodiscard]] bool is_fatal(const Error& e);
+
+/// "step: code (detail)": text of a step that failed without ending the session.
+[[nodiscard]] std::string step_warning(std::string_view step, const Error& e);
+
+/// `s` as a JSON string literal (quoted, escaped, invalid UTF-8 replaced).
+[[nodiscard]] std::string json_quote(std::string_view s);
+
 /// JSON (UTF-8) for the UI and for the local database.
 [[nodiscard]] std::string to_json(const ScanReport& report);
 [[nodiscard]] std::string to_json(const std::vector<Reading>& readings);

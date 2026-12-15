@@ -2,19 +2,19 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <string>
 
 namespace capo::diag {
-namespace {
 
 bool is_fatal(const Error& e) {
     return e.code == ErrorCode::Disconnected || e.code == ErrorCode::NotOpen;
 }
 
-std::string warning(std::string_view step, const Error& e) {
+std::string step_warning(std::string_view step, const Error& e) {
     std::string w(step);
     w += ": ";
     w += to_string(e.code);
@@ -23,6 +23,10 @@ std::string warning(std::string_view step, const Error& e) {
     }
     return w;
 }
+
+namespace {
+
+std::string warning(std::string_view step, const Error& e) { return step_warning(step, e); }
 
 // Length of the well-formed UTF-8 sequence starting at s[i] (Unicode 15,
 // table 3-7: no overlong forms, surrogates or code points above U+10FFFF).
@@ -119,10 +123,17 @@ void json_number(std::string& out, double v) {
         out += "null";
         return;
     }
+    // Shortest text that reads back as the same double (812.5, 12.6,
+    // 123456.7): a fixed precision such as %.6g rounded the odometer
+    // (PID 0xA6) to whole kilometres, so the value no longer matched its raw
+    // bytes.
     std::array<char, 32> buf{};
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,hicpp-vararg)
-    static_cast<void>(std::snprintf(buf.data(), buf.size(), "%.6g", v));
-    out += buf.data();
+    const auto [end, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), v);
+    if (ec != std::errc{}) {
+        out += "null";
+        return;
+    }
+    out.append(buf.data(), end);
 }
 
 void key(std::string& out, std::string_view k) {
@@ -396,6 +407,12 @@ Result<ScanReport> run_scan(elm327::Elm327& elm, const elm327::AdapterInfo& adap
     }
     report.finished_at = utc_now_iso8601();
     return report;
+}
+
+std::string json_quote(std::string_view s) {
+    std::string out;
+    json_string(out, s);
+    return out;
 }
 
 std::string to_json(const std::vector<Reading>& readings) {

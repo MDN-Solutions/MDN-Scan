@@ -138,10 +138,11 @@ jobs:
         run: |
           cmake --install build/release --prefix stage --strip
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
-            python scripts/check-hardening-pe.py --require-cet stage/bin/mdn-scan.exe stage/bin/ext_data.dll
+            python scripts/check-hardening-pe.py --require-cet stage/bin/mdn-scan.exe stage/bin/mdn-scan-km.exe stage/bin/mdn-scan-remap.exe stage/bin/ext_data.dll
           else
             scripts/check-hardening.sh --require-cet stage/bin/mdn-scan
-            scripts/check-hardening.sh stage/lib/*.so
+            # Rust code: no Intel CET yet (see scripts/check-hardening.sh).
+            scripts/check-hardening.sh stage/bin/mdn-scan-km stage/bin/mdn-scan-remap stage/lib/*.so
           fi
 
       - name: Create packages (CPack)
@@ -181,15 +182,28 @@ jobs:
           mkdir -p smoke
           expected="mdn-scan ${VERSION}"
           check() { local out; out="$("$@" --version | tr -d '\r')"; echo "$1: ${out}"; [[ "${out}" == "${expected}" ]]; }
+          # `mdn-scan km|remap --version` runs the Rust tool installed next to
+          # mdn-scan: fails if a package ships without it.
+          check_tools() {
+            local tool out
+            for tool in km remap; do
+              out="$("$1" "${tool}" --version | tr -d '\r')"
+              echo "$1 ${tool}: ${out}"
+              [[ "${out}" == "mdn-scan-${tool} ${VERSION}" ]]
+            done
+          }
           if [[ "${RUNNER_OS}" == "Windows" ]]; then
             (cd smoke && cmake -E tar xf "../dist/mdn-scan-${VERSION}-windows-x64.zip")
             check "smoke/mdn-scan-${VERSION}-windows-x64/bin/mdn-scan.exe"
+            check_tools "smoke/mdn-scan-${VERSION}-windows-x64/bin/mdn-scan.exe"
             test -f "dist/mdn-scan-${VERSION}-windows-x64.exe"
           else
             tar -xzf "dist/mdn-scan-${VERSION}-linux-x86_64.tar.gz" -C smoke
             check "smoke/mdn-scan-${VERSION}-linux-x86_64/bin/mdn-scan"
+            check_tools "smoke/mdn-scan-${VERSION}-linux-x86_64/bin/mdn-scan"
             chmod +x "dist/mdn-scan-${VERSION}-linux-x86_64.AppImage"
             check "dist/mdn-scan-${VERSION}-linux-x86_64.AppImage"
+            check_tools "dist/mdn-scan-${VERSION}-linux-x86_64.AppImage"
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

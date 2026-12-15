@@ -3,11 +3,13 @@
 // Read-only: this build never clears codes or writes to the vehicle.
 
 #include "capo/diag/messages.hpp"
+#include "capo/diag/mileage.hpp"
 #include "capo/diag/scan.hpp"
 #include "capo/elm327/elm327.hpp"
 #include "capo/obd/obd.hpp"
 #include "capo/transport/transport.hpp"
 #include "capo/version.hpp"
+#include "km_forward.hpp"
 
 #include <algorithm>
 #include <array>
@@ -43,6 +45,13 @@ constexpr std::string_view kUsage =
     "  scan     <conexão>    Diagnóstico completo: VIN, luz de injeção, códigos de falha\n"
     "                        (armazenados, pendentes, permanentes) e dados dos sensores\n"
     "  live     <conexão>    Dados em tempo real\n"
+    "  km read  <conexão>    Lê a quilometragem (PIDs 0xA6, 0x31, 0x21) e o VIN\n"
+    "  km <comando>          Histórico e análise de quilometragem no banco local\n"
+    "                        (init, vehicle, history, analyze, add, import, report;\n"
+    "                        veja: mdn-scan km --help)\n"
+    "  remap <comando>       Arquivos de calibração de ECU (BIN, HEX, S-record):\n"
+    "                        leitura, comparação ORI x MOD, projetos e relatório PDF;\n"
+    "                        nada é gravado na ECU (veja: mdn-scan remap --help)\n"
     "\n"
     "Conexão:\n"
     "  --port <porta>        Porta serial: /dev/ttyUSB0, /dev/rfcomm0, COM3...\n"
@@ -351,6 +360,86 @@ int cmd_scan(const Args& a) {
     return EXIT_SUCCESS;
 }
 
+void print_mileage(const capo::diag::MileageRead& m) {
+    std::cout << "Protocolo:   " << m.protocol << '\n'
+              << "VIN:         " << m.vin.value_or("não informado") << "\n\n";
+    if (m.readings.empty()) {
+        std::cout << "Nenhum valor de quilometragem informado pelo veículo.\n";
+    }
+    for (const auto& r : m.readings) {
+        std::cout << pad(r.name.empty() ? "PID" : r.name, 46) << " ECU " << pad(r.ecu, 4) << "  ";
+        if (r.value) {
+            std::cout << fixed(*r.value, 1) << ' ' << r.unit;
+        } else {
+            std::cout << "inválido";
+        }
+        std::cout << "  [" << r.raw_hex << "]\n";
+    }
+    for (const auto pid : m.unsupported_pids) {
+        std::cout << "PID " << capo::diag::to_hex(std::span(&pid, 1))
+                  << ": nenhum módulo informou suporte\n";
+    }
+    for (const auto& w : m.warnings) {
+        std::cout << "Aviso: " << w << '\n';
+    }
+    std::cout << "\nPara gravar no histórico: salve com --output e use\n"
+                 "  mdn-scan km import --db <banco> --vehicle-id <n> --obd <arquivo>\n";
+}
+
+int cmd_km_read(const Args& a) {
+    auto adapter = connect(a);
+    if (!adapter) {
+        return fail(adapter.error());
+    }
+    if (!a.json) {
+        print_adapter(adapter.value());
+    }
+    auto progress = [&a](std::string_view step) {
+        if (!a.json) {
+            std::cerr << "... " << step << '\n';
+        }
+    };
+    auto read = capo::diag::read_mileage(*adapter.value().elm, adapter.value().info, progress);
+    if (!read) {
+        return fail(read.error());
+    }
+    const std::string json = capo::diag::to_json(read.value());
+    if (a.output) {
+        std::ofstream f(*a.output, std::ios::binary);
+        f << json << '\n';
+        if (!f) {
+            std::cerr << "Erro: não foi possível gravar " << *a.output << '\n';
+            return EXIT_FAILURE;
+        }
+    }
+    if (a.json) {
+        std::cout << json << '\n';
+    } else {
+        print_mileage(read.value());
+    }
+    return EXIT_SUCCESS;
+}
+
+// `km read` reads the vehicle here; every other `km` command works on the
+// local database and is forwarded to mdn-scan-km.
+int cmd_km(std::span<char*> args) {
+    // args: program, "km", ...
+    const auto rest = args.subspan(2);
+    if (rest.empty() || std::string_view(rest.front()) != "read") {
+        return mdn_scan::forward_to_km(rest);
+    }
+    // Parse "<program> read <options>" with the common parser.
+    std::vector<char*> argv(args.begin(), args.end());
+    argv.erase(argv.begin() + 1);  // drop "km"
+    std::string error;
+    const auto parsed = parse_args(argv, error);
+    if (!parsed) {
+        std::cerr << "Erro: " << error << "\n\n" << kUsage;
+        return 2;
+    }
+    return cmd_km_read(*parsed);
+}
+
 // One reading of every PID. Only a lost adapter is an error; `failures` counts
 // the PIDs that failed in a row so the caller can tell when the vehicle stops
 // answering.
@@ -438,6 +527,14 @@ int run(std::span<char*> args) {
             std::cout << kUsage;
             return EXIT_SUCCESS;
         }
+    }
+
+    if (args.size() >= 2 && std::string_view(args[1]) == "km") {
+        return cmd_km(args);
+    }
+    // Calibration files (ECU remap): everything runs in mdn-scan-remap.
+    if (args.size() >= 2 && std::string_view(args[1]) == "remap") {
+        return mdn_scan::forward_to_remap(args.subspan(2));
     }
 
     std::string error;

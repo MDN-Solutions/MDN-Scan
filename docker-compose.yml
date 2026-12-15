@@ -1,0 +1,61 @@
+
+services:
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    image: mdn-scan:dev
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - cargo-cache:/usr/local/cargo/registry
+      - rustup-cache:/usr/local/rustup
+    stdin_open: true
+    tty: true
+    command: bash
+
+  test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    image: mdn-scan:test
+    network_mode: none
+
+  runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: mdn-scan:local
+    # A bind mount keeps the owner and permissions of the host folder, so the
+    # program runs as the owner of ./data instead of the image's user (uid
+    # 10001). Defaults to 1000:1000, the first user on Fedora/Ubuntu; for
+    # another user: MDN_UID=$(id -u) MDN_GID=$(id -g) docker compose run ...
+    # Never root, never chmod 777.
+    user: "${MDN_UID:-1000}:${MDN_GID:-1000}"
+    volumes:
+      - type: bind
+        source: ${MDN_DATA_DIR:-./data}
+        target: /data
+        bind:
+          # Docker would create a missing folder owned by root, which the
+          # program could not write: a missing folder is an error instead.
+          create_host_path: false
+          # SELinux (Fedora): label the folder so the container may use it
+          # (lowercase z: shared by every container started from here).
+          selinux: z
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    command: ["--help"]
+
+volumes:
+  cargo-cache:
+  rustup-cache:

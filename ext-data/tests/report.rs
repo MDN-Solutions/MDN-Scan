@@ -223,3 +223,40 @@ fn pdftotext_extracts_accents() {
     }
     assert!(text.contains("Não substitui"));
 }
+
+/// Unicode end to end: what is extracted from the PDF (ToUnicode) is exactly
+/// what is drawn. Portuguese and technical symbols are kept, decomposed
+/// accents are composed, emoji are removed, missing characters appear by code
+/// point and a real '?' stays '?'.
+#[test]
+fn unicode_text_is_drawn_and_extracted_faithfully() {
+    let mut db = Database::open_in_memory().unwrap();
+    let id = common::sample(&mut db, 1);
+    let mut detail = db.inspection_detail(id).unwrap();
+    detail.inspection.notes = [
+        "🚗 Cliente: \"o carro está ok?\" 👍🏽",
+        "NFD: Concei\u{0063}\u{0327}a\u{0303}o, VOC\u{0045}\u{0302}",
+        "Sonda: 0,45 V ± 0,1; ≤ 90 ℃; 2,5 Ω; 1ª/2º; µs; ½; €; ‰",
+        "Módulo 漢字 e bytes inválidos \u{FFFD}",
+        "Feito ✅ ⚠\u{FE0F} 🇧🇷",
+    ]
+    .join("\n");
+    let pdf = render_inspection_report_at(&detail, &common::workshop(), ISSUED_AT).unwrap();
+    let text = common::extract_flat(&pdf);
+    for expected in [
+        "Cliente: \"o carro está ok?\"",
+        "NFD: Conceição, VOCÊ",
+        "Sonda: 0,45 V ± 0,1; ≤ 90 °C; 2,5 Ω; 1ª/2º; µs; ½; €; ‰",
+        "Módulo [U+6F22][U+5B57] e bytes inválidos [U+FFFD]",
+        "Feito",
+    ] {
+        assert!(text.contains(expected), "missing {expected:?} in {text}");
+    }
+    for absent in [
+        '🚗', '👍', '✅', '⚠', '🇧', '\u{FE0F}', '\u{0327}', '\u{0303}', '漢',
+    ] {
+        assert!(!text.contains(absent), "{absent:?} must not reach the PDF");
+    }
+    // The only '?' in the extracted text are real question marks.
+    assert_eq!(text.matches('?').count(), 1, "{text}");
+}

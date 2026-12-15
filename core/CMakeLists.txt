@@ -11,6 +11,7 @@ add_library(capo_core STATIC
   src/obd/obd.cpp
   src/vehicle/vin.cpp
   src/diag/scan.cpp
+  src/diag/mileage.cpp
   src/diag/messages.cpp
 )
 
