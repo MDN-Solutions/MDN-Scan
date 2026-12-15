@@ -4,6 +4,7 @@ include(GoogleTest)
 add_executable(capo_core_tests
   version_test.cpp
   dtc_test.cpp
+  dtc_manager_test.cpp
   dtc_descriptions_test.cpp
   dtc_meaning_test.cpp
   elm327_response_test.cpp
