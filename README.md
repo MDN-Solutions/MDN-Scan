@@ -109,8 +109,10 @@ Mileage integrity (`mdn-scan km`; the database commands need the Rust build):
 
 ```bash
 build/dev/app/mdn-scan km init    --db mdn.db       # creates/updates the database; never erases
+build/dev/app/mdn-scan km vehicle add  --db mdn.db --plate ABC1D23 --make VW --model Gol --year 2019
+build/dev/app/mdn-scan km vehicle list --db mdn.db  # number of each vehicle
 build/dev/app/mdn-scan km read --port /dev/ttyUSB0 --output km.json   # vehicle, read-only
-build/dev/app/mdn-scan km import  --db mdn.db --vehicle-id 1 --obd km.json
+build/dev/app/mdn-scan km import  --db mdn.db --plate ABC1D23 --obd km.json   # or --vehicle-id 1
 build/dev/app/mdn-scan km import  --db mdn.db --inspection 12
 build/dev/app/mdn-scan km add     --db mdn.db --vehicle-id 1 --km 85000 \
     --date 2025-03-10 --source historical --reference "NF 4471"

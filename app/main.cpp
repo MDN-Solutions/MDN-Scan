@@ -47,7 +47,7 @@ constexpr std::string_view kUsage =
     "  live     <conexão>    Dados em tempo real\n"
     "  km read  <conexão>    Lê a quilometragem (PIDs 0xA6, 0x31, 0x21) e o VIN\n"
     "  km <comando>          Histórico e análise de quilometragem no banco local\n"
-    "                        (init, history, analyze, add, import, report;\n"
+    "                        (init, vehicle, history, analyze, add, import, report;\n"
     "                        veja: mdn-scan km --help)\n"
     "  remap <comando>       Arquivos de calibração de ECU (BIN, HEX, S-record):\n"
     "                        leitura, comparação ORI x MOD, projetos e relatório PDF;\n"

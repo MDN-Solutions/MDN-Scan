@@ -14,8 +14,8 @@ use ext_data::mileage::{
 };
 use ext_data::terminal::single_line;
 use ext_data::{
-    DataError, Database, format_datetime_pt, format_thousands, now_ms, parse_iso8601,
-    write_mileage_report,
+    DataError, Database, Fuel, Vehicle, VehicleInput, display_plate, format_datetime_pt,
+    format_thousands, now_ms, parse_iso8601, write_mileage_report,
 };
 // Everything printed goes through `ext_data::terminal` (text from files may
 // carry terminal control sequences).
@@ -31,6 +31,11 @@ gravados nunca são alterados).
 Comandos:
   init                                 Cria o banco (e a pasta) se não existir e o
                                        atualiza; nunca apaga nem substitui dados
+  vehicle add  --plate <placa> [dados] Cadastra um veículo
+  vehicle list [--search <texto>]      Lista os veículos (busca por placa, VIN,
+                                       proprietário, marca ou modelo)
+  vehicle edit --vehicle-id <n> [dados]
+                                       Corrige o cadastro: só muda o que for informado
   history  --vehicle-id <n>            Histórico de quilometragem com origem e data
   analyze  --vehicle-id <n> [--save]   Analisa o histórico (--save grava a análise)
   add      --vehicle-id <n> --km <valor> --date <data> [--unit km|mi]
@@ -43,6 +48,13 @@ Comandos:
   report   --vehicle-id <n> --output <arquivo.pdf>
                                        Grava a análise e gera o relatório PDF
   read     <conexão>                   (no mdn-scan) Lê 0xA6/0x31/0x21 do veículo
+
+Nos comandos com --vehicle-id, exceto vehicle edit, pode-se usar --plate <placa>.
+
+Dados do veículo:
+  --plate <placa>  --vin <VIN>  --make <marca>  --model <modelo>  --year <ano modelo>
+  --engine <motor>  --color <cor>  --owner <nome>  --phone <telefone>  --notes <texto>
+  --fuel gasoline|ethanol|flex|diesel|cng|electric|hybrid|other
 
 Opções:
   --db <arquivo>          Banco de dados (ou variável MDN_SCAN_DB)
@@ -66,9 +78,27 @@ impl From<DataError> for Failure {
 
 type CmdResult = Result<(), Failure>;
 
+/// Vehicle data given on the command line; `None` means not given.
+#[derive(Default)]
+struct VehicleArgs {
+    plate: Option<String>,
+    make: Option<String>,
+    model: Option<String>,
+    year: Option<u16>,
+    engine: Option<String>,
+    fuel: Option<Fuel>,
+    color: Option<String>,
+    owner: Option<String>,
+    phone: Option<String>,
+}
+
 #[derive(Default)]
 struct Args {
     command: String,
+    /// Second word of `vehicle add|list|edit`.
+    action: String,
+    vehicle: VehicleArgs,
+    search: String,
     db: Option<String>,
     vehicle_id: Option<i64>,
     inspection: Option<i64>,
@@ -78,7 +108,7 @@ struct Args {
     source: Option<String>,
     origin: String,
     reference: String,
-    notes: String,
+    notes: Option<String>,
     vin: Option<String>,
     obd: Option<String>,
     output: Option<String>,
@@ -123,7 +153,29 @@ fn parse_args(argv: &[String]) -> Result<Args, Failure> {
             "--source" => a.source = Some(value()?),
             "--origin" => a.origin = value()?,
             "--reference" => a.reference = value()?,
-            "--notes" => a.notes = value()?,
+            "--notes" => a.notes = Some(value()?),
+            "--plate" => a.vehicle.plate = Some(value()?),
+            "--make" => a.vehicle.make = Some(value()?),
+            "--model" => a.vehicle.model = Some(value()?),
+            "--year" => {
+                let text = value()?;
+                a.vehicle.year = Some(
+                    text.parse()
+                        .map_err(|_| usage(format!("ano inválido: {text}")))?,
+                );
+            }
+            "--engine" => a.vehicle.engine = Some(value()?),
+            "--fuel" => {
+                let text = value()?;
+                a.vehicle.fuel = Some(
+                    Fuel::parse(&text)
+                        .map_err(|_| usage(format!("combustível inválido: {text}")))?,
+                );
+            }
+            "--color" => a.vehicle.color = Some(value()?),
+            "--owner" => a.vehicle.owner = Some(value()?),
+            "--phone" => a.vehicle.phone = Some(value()?),
+            "--search" => a.search = value()?,
             "--vin" => a.vin = Some(value()?),
             "--obd" => a.obd = Some(value()?),
             "--output" => a.output = Some(value()?),
@@ -136,6 +188,9 @@ fn parse_args(argv: &[String]) -> Result<Args, Failure> {
             }
             other if !other.starts_with('-') && a.command.is_empty() => {
                 a.command = other.to_owned();
+            }
+            other if !other.starts_with('-') && a.command == "vehicle" && a.action.is_empty() => {
+                a.action = other.to_owned();
             }
             other => return Err(usage(format!("opção desconhecida: {other}"))),
         }
@@ -197,8 +252,150 @@ fn cmd_init(a: &Args) -> CmdResult {
     Ok(())
 }
 
-fn vehicle_id(a: &Args) -> Result<i64, Failure> {
-    a.vehicle_id.ok_or_else(|| usage("informe --vehicle-id"))
+/// Vehicle chosen with --vehicle-id, --plate or both (which must agree);
+/// `None` when neither was given.
+fn chosen_vehicle(a: &Args, db: &Database) -> Result<Option<i64>, Failure> {
+    let Some(plate) = a.vehicle.plate.as_deref() else {
+        return Ok(a.vehicle_id);
+    };
+    let Some(v) = db.vehicle_by_plate(plate)? else {
+        return Err(Failure::Other(format!(
+            "nenhum veículo cadastrado com a placa {plate}\nPara cadastrar, use: \
+             mdn-scan km vehicle add --plate {plate}"
+        )));
+    };
+    if let Some(id) = a.vehicle_id.filter(|&id| id != v.id) {
+        return Err(Failure::Other(format!(
+            "a placa {plate} é do veículo nº {}, não do nº {id}",
+            v.id
+        )));
+    }
+    Ok(Some(v.id))
+}
+
+fn vehicle_id(a: &Args, db: &Database) -> Result<i64, Failure> {
+    chosen_vehicle(a, db)?.ok_or_else(|| usage("informe --vehicle-id ou --plate"))
+}
+
+fn vehicle_json(v: &Vehicle) -> Value {
+    json!({
+        "id": v.id,
+        "plate": v.plate,
+        "vin": v.vin,
+        "make": v.make,
+        "model": v.model,
+        "model_year": v.model_year,
+        "engine": v.engine,
+        "fuel": v.fuel.map(Fuel::as_str),
+        "color": v.color,
+        "owner_name": v.owner_name,
+        "owner_phone": v.owner_phone,
+        "notes": v.notes,
+    })
+}
+
+/// One line: number, plate, VIN, description and owner.
+fn vehicle_line(v: &Vehicle) -> String {
+    let mut parts = vec![
+        format!("placa {}", display_plate(&v.plate)),
+        format!("VIN {}", v.vin.as_deref().unwrap_or("não cadastrado")),
+    ];
+    let year = v.model_year.map(|y| y.to_string()).unwrap_or_default();
+    let description = [v.make.as_str(), v.model.as_str(), year.as_str()]
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    parts.extend(
+        [description, v.owner_name.clone()]
+            .into_iter()
+            .filter(|s| !s.is_empty()),
+    );
+    format!("Veículo nº {} — {}", v.id, single_line(&parts.join(" — ")))
+}
+
+/// `current` with the data given on the command line.
+fn with_vehicle_args(current: VehicleInput, a: &Args) -> VehicleInput {
+    let v = &a.vehicle;
+    let text = |new: &Option<String>, old: String| new.clone().unwrap_or(old);
+    VehicleInput {
+        plate: text(&v.plate, current.plate),
+        vin: a.vin.clone().or(current.vin),
+        make: text(&v.make, current.make),
+        model: text(&v.model, current.model),
+        model_year: v.year.or(current.model_year),
+        engine: text(&v.engine, current.engine),
+        fuel: v.fuel.or(current.fuel),
+        color: text(&v.color, current.color),
+        owner_name: text(&v.owner, current.owner_name),
+        owner_phone: text(&v.phone, current.owner_phone),
+        notes: text(&a.notes, current.notes),
+    }
+}
+
+fn cmd_vehicle(a: &Args) -> CmdResult {
+    let (vehicle, done) = match a.action.as_str() {
+        "list" => return cmd_vehicle_list(a),
+        "add" => {
+            if a.vehicle_id.is_some() {
+                return Err(usage(
+                    "vehicle add não usa --vehicle-id: o número é automático",
+                ));
+            }
+            if a.vehicle.plate.is_none() {
+                return Err(usage("informe --plate"));
+            }
+            let input = with_vehicle_args(VehicleInput::default(), a);
+            (open_db(a)?.create_vehicle(&input)?, "Cadastrado")
+        }
+        "edit" => {
+            let id = a.vehicle_id.ok_or_else(|| usage("informe --vehicle-id"))?;
+            let mut db = open_db(a)?;
+            let v = db.vehicle(id)?;
+            let current = VehicleInput {
+                plate: v.plate,
+                vin: v.vin,
+                make: v.make,
+                model: v.model,
+                model_year: v.model_year,
+                engine: v.engine,
+                fuel: v.fuel,
+                color: v.color,
+                owner_name: v.owner_name,
+                owner_phone: v.owner_phone,
+                notes: v.notes,
+            };
+            (
+                db.update_vehicle(id, &with_vehicle_args(current, a))?,
+                "Atualizado",
+            )
+        }
+        "" => return Err(usage("informe vehicle add, vehicle list ou vehicle edit")),
+        other => return Err(usage(format!("comando desconhecido: vehicle {other}"))),
+    };
+    if a.json {
+        println!("{}", vehicle_json(&vehicle));
+    } else {
+        println!("{done}: {}", vehicle_line(&vehicle));
+    }
+    Ok(())
+}
+
+fn cmd_vehicle_list(a: &Args) -> CmdResult {
+    let vehicles = open_db(a)?.search_vehicles(&a.search, u32::MAX)?;
+    if a.json {
+        println!(
+            "{}",
+            Value::Array(vehicles.iter().map(vehicle_json).collect())
+        );
+    } else if vehicles.is_empty() {
+        println!("Nenhum veículo encontrado.");
+    } else {
+        for v in &vehicles {
+            println!("{}", vehicle_line(v));
+        }
+    }
+    Ok(())
 }
 
 /// `AAAA-MM-DD[THH:MM]` in the workshop's UTC offset.
@@ -424,7 +621,7 @@ fn print_import(summary: &MileageImportSummary, json_out: bool) {
 
 fn cmd_history(a: &Args) -> CmdResult {
     let db = open_db(a)?;
-    let history = db.mileage_history(vehicle_id(a)?)?;
+    let history = db.mileage_history(vehicle_id(a, &db)?)?;
     if a.json {
         let rows: Vec<Value> = history.observations.iter().map(observation_json).collect();
         println!(
@@ -439,7 +636,7 @@ fn cmd_history(a: &Args) -> CmdResult {
 
 fn cmd_analyze(a: &Args) -> CmdResult {
     let mut db = open_db(a)?;
-    let id = vehicle_id(a)?;
+    let id = vehicle_id(a, &db)?;
     let mut analysis =
         db.analyze_mileage(id, a.tolerance_km.unwrap_or(DEFAULT_TOLERANCE_KM), now_ms())?;
     if a.save {
@@ -482,8 +679,9 @@ fn cmd_add(a: &Args) -> CmdResult {
             )));
         }
     };
+    let vehicle = vehicle_id(a, &db)?;
     let o = db.add_mileage_observation(&NewMileageObservation {
-        vehicle_id: vehicle_id(a)?,
+        vehicle_id: vehicle,
         inspection_id: None,
         source,
         quantity: MileageQuantity::Odometer,
@@ -499,7 +697,7 @@ fn cmd_add(a: &Args) -> CmdResult {
         origin: a.origin.clone(),
         raw_response: String::new(),
         reference: a.reference.clone(),
-        notes: a.notes.clone(),
+        notes: a.notes.clone().unwrap_or_default(),
     })?;
     if a.json {
         println!("{}", observation_json(&o));
@@ -521,7 +719,7 @@ fn cmd_import(a: &Args) -> CmdResult {
     let summary = match (a.inspection, a.obd.as_deref()) {
         (Some(inspection), None) => {
             let owner = db.inspection(inspection)?.vehicle_id;
-            if a.vehicle_id.is_some_and(|v| v != owner) {
+            if chosen_vehicle(a, &db)?.is_some_and(|v| v != owner) {
                 return Err(Failure::Other(format!(
                     "a inspeção nº {inspection} pertence ao veículo nº {owner}"
                 )));
@@ -532,7 +730,8 @@ fn cmd_import(a: &Args) -> CmdResult {
             let text = std::fs::read_to_string(path)
                 .map_err(|e| Failure::Other(format!("não foi possível ler {path}: {e}")))?;
             let read = parse_obd_mileage_json(&text)?;
-            let summary = db.import_obd_mileage(vehicle_id(a)?, &read)?;
+            let vehicle = vehicle_id(a, &db)?;
+            let summary = db.import_obd_mileage(vehicle, &read)?;
             if !a.json {
                 for pid in &read.unsupported_pids {
                     println!("PID {pid:02X}: nenhum módulo informou suporte.");
@@ -545,7 +744,7 @@ fn cmd_import(a: &Args) -> CmdResult {
         }
         _ => {
             return Err(usage(
-                "informe --inspection <n> ou --vehicle-id <n> --obd <arquivo>",
+                "informe --inspection <n> ou --vehicle-id <n> (ou --plate) com --obd <arquivo>",
             ));
         }
     };
@@ -555,7 +754,7 @@ fn cmd_import(a: &Args) -> CmdResult {
 
 fn cmd_report(a: &Args) -> CmdResult {
     let mut db = open_db(a)?;
-    let id = vehicle_id(a)?;
+    let id = vehicle_id(a, &db)?;
     let output = a
         .output
         .as_deref()
@@ -584,6 +783,7 @@ fn run(argv: &[String]) -> CmdResult {
     let a = parse_args(argv)?;
     match a.command.as_str() {
         "init" => cmd_init(&a),
+        "vehicle" => cmd_vehicle(&a),
         "history" => cmd_history(&a),
         "analyze" => cmd_analyze(&a),
         "add" => cmd_add(&a),

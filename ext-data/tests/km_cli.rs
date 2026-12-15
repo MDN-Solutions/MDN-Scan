@@ -262,6 +262,158 @@ fn imports_an_obd_file_and_reports_unsupported_pids() {
     assert!(stdout(&o).contains("0 registro(s) importado(s); 1 já importado(s)"));
 }
 
+/// From an empty database to the PDF using only the program, by plate.
+#[test]
+fn full_flow_from_vehicle_registration_to_report() {
+    let dir = tempfile::tempdir().unwrap();
+    let db = dir.path().join("mdn.db");
+    let ok = |args: &[&str]| {
+        let o = km(&db, args);
+        assert!(o.status.success(), "{args:?}: {}", stderr(&o));
+        stdout(&o)
+    };
+    ok(&["init"]);
+    assert!(ok(&["vehicle", "list"]).contains("Nenhum veículo"));
+
+    let out = ok(&[
+        "vehicle",
+        "add",
+        "--plate",
+        "abc-1234",
+        "--vin",
+        "9BWZZZ377VT004251",
+        "--make",
+        "Volkswagen",
+        "--model",
+        "Gol",
+        "--year",
+        "2019",
+        "--fuel",
+        "flex",
+        "--owner",
+        "João Conceição",
+    ]);
+    assert!(
+        out.contains("Cadastrado: Veículo nº 1 — placa ABC-1234 — VIN 9BWZZZ377VT004251")
+            && out.contains("Volkswagen Gol 2019"),
+        "{out}"
+    );
+
+    for (value, date) in [("80000", "2024-01-10"), ("50000", "2025-01-10")] {
+        ok(&[
+            "add",
+            "--plate",
+            "ABC1234",
+            "--km",
+            value,
+            "--date",
+            date,
+            "--source",
+            "historical",
+            "--reference",
+            "NF 1",
+        ]);
+    }
+    assert!(ok(&["history", "--plate", "abc 1234"]).contains("80.000 km"));
+    let out = ok(&["analyze", "--plate", "ABC-1234"]);
+    assert!(out.contains("POSSIBLE_ROLLBACK"), "{out}");
+    let pdf = dir.path().join("km.pdf");
+    ok(&[
+        "report",
+        "--plate",
+        "ABC1234",
+        "--output",
+        pdf.to_str().unwrap(),
+    ]);
+    assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF-"));
+}
+
+/// Editing changes only what was given; the mileage history stays.
+#[test]
+fn vehicle_edit_and_search() {
+    let dir = tempfile::tempdir().unwrap();
+    let (db, _) = setup(dir.path());
+    let o = km(
+        &db,
+        &[
+            "vehicle",
+            "edit",
+            "--vehicle-id",
+            "1",
+            "--plate",
+            "XYZ9A87",
+            "--color",
+            "Azul",
+            "--json",
+        ],
+    );
+    assert!(o.status.success(), "{}", stderr(&o));
+    let v: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(v["plate"], "XYZ9A87");
+    assert_eq!(v["color"], "Azul");
+    assert_eq!(v["vin"], "9BWZZZ377VT004251");
+    assert_eq!(v["owner_name"], "João Conceição");
+    assert_eq!(v["fuel"], "flex");
+    assert_eq!(v["model_year"], 2019);
+
+    let o = km(&db, &["vehicle", "list", "--search", "conceicao"]);
+    assert!(stdout(&o).contains("XYZ9A87"), "{}", stdout(&o));
+    let o = km(&db, &["vehicle", "list", "--search", "inexistente"]);
+    assert!(stdout(&o).contains("Nenhum veículo"));
+}
+
+#[test]
+fn vehicle_errors() {
+    let dir = tempfile::tempdir().unwrap();
+    let (db, _) = setup(dir.path());
+    for (args, code, message) in [
+        (&["vehicle"][..], 2, "vehicle add"),
+        (&["vehicle", "bogus"], 2, "vehicle bogus"),
+        (&["vehicle", "add"], 2, "--plate"),
+        (
+            &["vehicle", "edit", "--plate", "ABC1D23"],
+            2,
+            "--vehicle-id",
+        ),
+        (
+            &["vehicle", "add", "--plate", "AAA1111", "--fuel", "agua"],
+            2,
+            "combustível",
+        ),
+        (
+            &["vehicle", "add", "--plate", "AAA1111", "--year", "x"],
+            2,
+            "ano inválido",
+        ),
+        (&["vehicle", "add", "--plate", "errada"], 1, "errada"),
+        (
+            &["vehicle", "add", "--plate", "AAA1111", "--vin", "123"],
+            1,
+            "123",
+        ),
+        (&["vehicle", "add", "--plate", "abc1d23"], 1, "ABC1D23"),
+        (
+            &["vehicle", "edit", "--vehicle-id", "99", "--color", "x"],
+            1,
+            "nº 99",
+        ),
+        (&["history", "--plate", "AAA1111"], 1, "vehicle add"),
+        (
+            &["history", "--plate", "ABC1D23", "--vehicle-id", "7"],
+            1,
+            "nº 1",
+        ),
+    ] {
+        let o = km(&db, args);
+        assert_eq!(o.status.code(), Some(code), "{args:?}: {}", stderr(&o));
+        let first = stderr(&o).split("\n\n").next().unwrap().to_owned();
+        assert!(first.contains(message), "{args:?}: {first}");
+    }
+    let o = km(&db, &["vehicle", "list", "--json"]);
+    let list: serde_json::Value = serde_json::from_str(&stdout(&o)).unwrap();
+    assert_eq!(list.as_array().unwrap().len(), 1, "nothing was stored");
+}
+
 /// An odometer edited directly in the database file is shown by `km analyze`.
 #[test]
 fn analyze_shows_an_odometer_edited_in_the_database() {

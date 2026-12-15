@@ -14,7 +14,7 @@ changes a stored value.
 | Domain and rules | `ext-data/src/mileage/` (Rust) | Types, confidence criteria, analysis rules (pure, deterministic) |
 | Persistence | `ext-data/src/db.rs` (Rust) | Migration 3, append-only observations, imports, stored analyses |
 | PDF | `ext-data/src/report.rs` (Rust) | Mileage report, same layout, fonts and footer as the inspection report |
-| CLI | `ext-data/src/bin/mdn-scan-km.rs` | `history`, `analyze`, `add`, `import`, `report` |
+| CLI | `ext-data/src/bin/mdn-scan-km.rs` | `init`, `vehicle add\|list\|edit`, `history`, `analyze`, `add`, `import`, `report` |
 
 `mdn-scan km <command>` forwards every command except `read` to `mdn-scan-km`,
 installed next to `mdn-scan`. It is a separate process on purpose: `mdn-scan`
