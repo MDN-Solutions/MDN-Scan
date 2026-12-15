@@ -59,8 +59,8 @@ Status read_one(elm327::Elm327& elm, std::uint8_t pid, MileageRead& out) {
     for (const auto& row : to_readings(r.value(), elm.protocol())) {
         if (!row.value && def != nullptr) {
             out.warnings.push_back(pid_label(pid) + " ECU " + row.ecu + ": resposta \"" +
-                                   row.raw_hex + "\" com menos de " +
-                                   std::to_string(def->length) + " bytes");
+                                   row.raw_hex + "\" com menos de " + std::to_string(def->length) +
+                                   " bytes");
         }
         out.readings.push_back(row);
     }

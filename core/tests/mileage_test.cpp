@@ -2,6 +2,7 @@
 // simulations of adapter answers, not tests on a real vehicle.
 
 #include "capo/diag/mileage.hpp"
+
 #include "fake_transport.hpp"
 
 #include <gtest/gtest.h>
