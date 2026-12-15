@@ -96,12 +96,13 @@ TEST(ObdPids, ShortAnswerHasNoValueButKeepsRawBytes) {
     EXPECT_EQ(r[0].raw, (Bytes{0x1A}));
 }
 
+// SAE J1979 service 02 answer: 42 <PID> <frame> <data...>.
 TEST(ObdFreezeFrame, DecodesRequestedFrameAndKeepsEcu) {
     const std::vector<EcuMessage> messages{
-        {.ecu = 0x7E8, .data = Bytes{0x42, 0x00, 0x0C, 0x1A, 0xF8}},
-        {.ecu = 0x7E9, .data = Bytes{0x42, 0x01, 0x0C, 0x00, 0x00}},
-        {.ecu = 0x7E9, .data = Bytes{0x42, 0x00, 0x0D, 0x3C}},
-        {.ecu = 0x7E9, .data = Bytes{0x41, 0x0C, 0x1A, 0xF8}}};
+        {.ecu = 0x7E8, .data = Bytes{0x42, 0x0C, 0x00, 0x1A, 0xF8}},
+        {.ecu = 0x7E9, .data = Bytes{0x42, 0x0C, 0x01, 0x00, 0x00}},  // other frame
+        {.ecu = 0x7E9, .data = Bytes{0x42, 0x0D, 0x00, 0x3C}},        // other PID
+        {.ecu = 0x7E9, .data = Bytes{0x41, 0x0C, 0x1A, 0xF8}}};       // service 01
 
     const auto readings = capo::obd::decode_freeze_frame(messages, 0x0C, 0x00);
 
@@ -114,10 +115,37 @@ TEST(ObdFreezeFrame, DecodesRequestedFrameAndKeepsEcu) {
     EXPECT_DOUBLE_EQ(*readings[0].value, 1726.0);
 }
 
+// With PID != frame the order matters: an answer laid out as
+// "42 <frame> <PID>" must not be accepted.
+TEST(ObdFreezeFrame, PidComesBeforeFrameNumber) {
+    const std::vector<EcuMessage> swapped{{.ecu = 0x7E8, .data = Bytes{0x42, 0x01, 0x05, 0x7B}}};
+    EXPECT_TRUE(capo::obd::decode_freeze_frame(swapped, 0x05, 0x01).empty());
+
+    const std::vector<EcuMessage> right{{.ecu = 0x7E8, .data = Bytes{0x42, 0x05, 0x01, 0x7B}}};
+    const auto readings = capo::obd::decode_freeze_frame(right, 0x05, 0x01);
+    ASSERT_EQ(readings.size(), 1U);
+    EXPECT_EQ(readings[0].frame_number, 0x01);
+    ASSERT_TRUE(readings[0].value.has_value());
+    EXPECT_DOUBLE_EQ(*readings[0].value, 83.0);  // coolant: A - 40
+}
+
+TEST(ObdFreezeFrame, EveryAnsweringEcuIsReported) {
+    const std::vector<EcuMessage> messages{{.ecu = 0x7E8, .data = Bytes{0x42, 0x0D, 0x00, 0x3C}},
+                                           {.ecu = 0x7E9, .data = Bytes{0x42, 0x0D, 0x00, 0x00}}};
+
+    const auto readings = capo::obd::decode_freeze_frame(messages, 0x0D, 0x00);
+
+    ASSERT_EQ(readings.size(), 2U);
+    EXPECT_EQ(readings[0].ecu, 0x7E8U);
+    EXPECT_DOUBLE_EQ(*readings[0].value, 60.0);
+    EXPECT_EQ(readings[1].ecu, 0x7E9U);
+    EXPECT_DOUBLE_EQ(*readings[1].value, 0.0);
+}
+
 TEST(ObdFreezeFrame, UnknownAndShortPidsKeepRawBytesWithoutDecodedValue) {
     const std::vector<EcuMessage> messages{
-        {.ecu = 0x7E8, .data = Bytes{0x42, 0x02, 0xF0, 0xDE, 0xAD}},
-        {.ecu = 0x7E9, .data = Bytes{0x42, 0x02, 0x0C, 0x1A}}};
+        {.ecu = 0x7E8, .data = Bytes{0x42, 0xF0, 0x02, 0xDE, 0xAD}},
+        {.ecu = 0x7E9, .data = Bytes{0x42, 0x0C, 0x02, 0x1A}}};
 
     const auto unknown = capo::obd::decode_freeze_frame(messages, 0xF0, 0x02);
     ASSERT_EQ(unknown.size(), 1U);
@@ -132,10 +160,12 @@ TEST(ObdFreezeFrame, UnknownAndShortPidsKeepRawBytesWithoutDecodedValue) {
 
 TEST(ObdFreezeFrame, NoMatchingAnswerReturnsNoReadings) {
     const std::vector<EcuMessage> messages{
-        {.ecu = 0x7E8, .data = Bytes{0x42, 0x00, 0x0C}},
-        {.ecu = 0x7E9, .data = Bytes{0x42, 0x01, 0x0C, 0x1A, 0xF8}}};
+        {.ecu = 0x7E8, .data = Bytes{0x42, 0x0C, 0x00}},  // no data bytes
+        {.ecu = 0x7E9, .data = Bytes{0x42, 0x0C, 0x01, 0x1A, 0xF8}},
+        {.ecu = 0x7EA, .data = Bytes{0x7F, 0x02, 0x12}}};
 
     EXPECT_TRUE(capo::obd::decode_freeze_frame(messages, 0x0C, 0x00).empty());
+    EXPECT_TRUE(capo::obd::decode_freeze_frame({}, 0x0C, 0x00).empty());
 }
 
 TEST(ObdVin, LegacyFiveMessages) {

@@ -10,9 +10,7 @@ void DtcManager::add_dtc(const Dtc& dtc) {
     }
 }
 
-void DtcManager::remove_dtc(const Dtc& dtc) {
-    std::erase(dtcs_, dtc);
-}
+void DtcManager::remove_dtc(const Dtc& dtc) { std::erase(dtcs_, dtc); }
 
 bool DtcManager::has_dtc(const Dtc& dtc) const {
     return std::ranges::find(dtcs_, dtc) != dtcs_.end();
@@ -21,4 +19,3 @@ bool DtcManager::has_dtc(const Dtc& dtc) const {
 void DtcManager::clear() { dtcs_.clear(); }
 
 }  // namespace capo::dtc
-

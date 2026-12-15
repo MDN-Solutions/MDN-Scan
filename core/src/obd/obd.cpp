@@ -520,13 +520,14 @@ Result<std::vector<PidReading>> read_pid(elm327::Elm327& elm, std::uint8_t pid) 
 }
 
 std::vector<FreezeFrameReading> decode_freeze_frame(std::span<const EcuMessage> messages,
-                                                    std::uint8_t pid,
-                                                    std::uint8_t frame_number) {
+                                                    std::uint8_t pid, std::uint8_t frame_number) {
     std::vector<FreezeFrameReading> out;
     const PidDefinition* def = find_pid(pid);
     for (const auto& m : messages) {
-        if (m.data.size() < 4 || m.data[0] != 0x42 || m.data[1] != frame_number ||
-            m.data[2] != pid) {
+        // SAE J1979 service 02: request "02 <PID> <frame>", answer
+        // "42 <PID> <frame> <data...>" (the PID comes before the frame).
+        if (m.data.size() < 4 || m.data[0] != 0x42 || m.data[1] != pid ||
+            m.data[2] != frame_number) {
             continue;
         }
         FreezeFrameReading reading{
@@ -544,7 +545,7 @@ std::vector<FreezeFrameReading> decode_freeze_frame(std::span<const EcuMessage> 
 }
 
 Result<std::vector<FreezeFrameReading>> read_freeze_frame(elm327::Elm327& elm, std::uint8_t pid,
-                                                           std::uint8_t frame_number) {
+                                                          std::uint8_t frame_number) {
     const std::array<std::uint8_t, 3> request{0x02, pid, frame_number};
     auto messages = elm.request(request);
     if (!messages) {
