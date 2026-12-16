@@ -316,20 +316,18 @@ BEGIN SELECT RAISE(ABORT, 'remap history is append-only'); END;
 CREATE TRIGGER remap_files_are_kept BEFORE DELETE ON remap_files
 BEGIN SELECT RAISE(ABORT, 'remap files are never deleted'); END;
 ",
-    // Backup date and reminder interval in days (0: no reminder).
+    // Backup date and reminder interval in days (0: no reminder), and whether
+    // records erased by older versions may still be in free pages.
     r"
 CREATE TABLE backup_state (
     id             INTEGER PRIMARY KEY CHECK (id = 1),
     last_backup_at INTEGER,
-    reminder_days  INTEGER NOT NULL DEFAULT 7 CHECK (reminder_days BETWEEN 0 AND 365)
+    reminder_days  INTEGER NOT NULL DEFAULT 7 CHECK (reminder_days BETWEEN 0 AND 365),
+    cleanup_pending INTEGER NOT NULL DEFAULT 1 CHECK (cleanup_pending IN (0, 1))
 ) STRICT;
 INSERT INTO backup_state (id) VALUES (1);
 ",
 ];
-
-/// Since this version the application zeroes erased records (`secure_delete`);
-/// files of older versions may still hold them in free pages.
-const ZEROES_ERASED_SINCE: i64 = 5;
 
 /// Latest schema version known by this build.
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;
@@ -554,24 +552,37 @@ impl Database {
             tx.pragma_update(None, "user_version", target)?;
             tx.commit()?;
         }
-        if (1..ZEROES_ERASED_SINCE).contains(&current) {
-            // Once per old file. The migration is already committed and the
-            // data is sound: a failure here (disk full, file in use) must not
-            // keep the person from opening the database.
-            let _ = self.conn.execute_batch("VACUUM");
-            self.discard_old_pages();
+        let pending: bool =
+            self.conn
+                .query_row("SELECT cleanup_pending FROM backup_state", [], |r| r.get(0))?;
+        if pending {
+            // The data is sound: a failure here (disk full, file in use) must
+            // not keep the person from opening the database. The flag stays
+            // set, so the next opening tries again.
+            let _ = self.purge_erased_records();
+        }
+        Ok(())
+    }
+
+    /// Rewrites the file without the free pages left by older versions, which
+    /// did not zero erased records, and clears the flag once nothing is left.
+    fn purge_erased_records(&self) -> Result<()> {
+        self.conn.execute_batch("VACUUM")?;
+        if self.discard_old_pages()? {
+            self.conn
+                .execute("UPDATE backup_state SET cleanup_pending = 0", [])?;
         }
         Ok(())
     }
 
     /// Empties the WAL file, which may still hold pages from before a
-    /// deletion. The deletion itself is already committed, so this is best
-    /// effort: while another connection is reading, the old pages stay until
-    /// a later checkpoint or until the last connection closes.
-    fn discard_old_pages(&self) {
-        let _ = self
+    /// deletion. Returns false while another connection is reading: the old
+    /// pages then stay until a later checkpoint or the last connection closes.
+    fn discard_old_pages(&self) -> Result<bool> {
+        let busy: bool = self
             .conn
-            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |r| r.get(0))?;
+        Ok(!busy)
     }
 
     /// Copies the whole database to `path` with the SQLite online backup API
@@ -800,7 +811,8 @@ impl Database {
                 id,
             });
         }
-        self.discard_old_pages();
+        // Already deleted and committed: not an error when it has to wait.
+        let _ = self.discard_old_pages();
         Ok(())
     }
 
@@ -936,7 +948,8 @@ impl Database {
                 id,
             });
         }
-        self.discard_old_pages();
+        // Already deleted and committed: not an error when it has to wait.
+        let _ = self.discard_old_pages();
         Ok(())
     }
 

@@ -255,7 +255,25 @@ fn old_files_are_cleaned_when_upgraded() {
             .unwrap();
     }
     assert!(contains(&live), "the test needs leftovers in the live file");
+    let pending = |db: &Path| -> bool {
+        Connection::open(db)
+            .unwrap()
+            .query_row("SELECT cleanup_pending FROM backup_state", [], |r| r.get(0))
+            .unwrap()
+    };
+
+    // Another program reading the file: it opens, and the cleanup stays due.
+    let reader = Connection::open(&live).unwrap();
+    reader
+        .execute_batch("BEGIN; SELECT COUNT(*) FROM vehicles;")
+        .unwrap();
+    let db = Database::open(&live).unwrap();
+    assert!(pending(&live));
+    drop(db);
+    drop(reader);
+
     let _db = Database::open(&live).unwrap();
+    assert!(!pending(&live));
     assert!(!contains(&live));
     assert!(!contains(&env.path("live.db-wal")));
 }
