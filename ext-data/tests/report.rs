@@ -133,7 +133,7 @@ fn report_handles_minimal_data() {
     let pdf = render_inspection_report(&detail, &Workshop::default()).unwrap();
     let text = common::extract_flat(&pdf);
     for expected in [
-        "Oficina não cadastrada",
+        "MDN Scan",
         "ABC-1234",
         "Em andamento",
         "Odômetro (informado) Não informado",

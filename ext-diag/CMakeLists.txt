@@ -1,14 +1,31 @@
-# ext-diag: C++ GDExtension that will expose the diagnostic core to Godot as the
+# ext-diag: C++ GDExtension that exposes the diagnostic core to Godot as the
 # MdnScanner node. Output goes to godot/bin/, next to mdn_diag.gdextension.
 #
-# Status: the bridge sources (src/register_types.cpp, src/mdn_scanner.cpp) are
-# NOT written yet, so this component is OFF by default and an ordinary configure
-# neither builds it nor downloads godot-cpp.
+# mdn_diag_job (the scan itself, without Godot types) and its tests are always
+# built. The extension is OFF by default, so an ordinary configure does not
+# download godot-cpp.
 #
 # godot-cpp comes from, in order of preference:
 #   1. -DMDN_SCAN_GODOT_CPP_DIR=/path/to/godot-cpp   (local checkout, offline)
 #   2. the pinned 10.0.0-stable release archive       (needs network once; the
 #      download is verified against URL_HASH)
+
+add_library(mdn_diag_job STATIC src/scan_job.cpp)
+mdn_scan_target_defaults(mdn_diag_job)
+set_target_properties(mdn_diag_job PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(mdn_diag_job PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(mdn_diag_job PUBLIC capo::core)
+
+if(MDN_SCAN_BUILD_TESTS)
+  include(GoogleTest)
+  add_executable(mdn_diag_tests tests/scan_job_test.cpp)
+  mdn_scan_target_defaults(mdn_diag_tests)
+  target_include_directories(mdn_diag_tests PRIVATE "${PROJECT_SOURCE_DIR}/core/tests")
+  target_link_libraries(mdn_diag_tests PRIVATE mdn_diag_job GTest::gtest_main)
+  gtest_discover_tests(mdn_diag_tests
+    DISCOVERY_MODE PRE_TEST
+    PROPERTIES LABELS unit)
+endif()
 
 option(MDN_SCAN_BUILD_GDEXTENSION
        "Build the Godot GDExtension (needs godot-cpp: local dir or download)" OFF)
@@ -16,18 +33,7 @@ if(NOT MDN_SCAN_BUILD_GDEXTENSION)
   return()
 endif()
 
-set(MDN_DIAG_SOURCES
-  src/register_types.cpp
-  src/mdn_scanner.cpp
-)
-foreach(_source IN LISTS MDN_DIAG_SOURCES)
-  if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${_source}")
-    message(FATAL_ERROR
-      "MDN_SCAN_BUILD_GDEXTENSION=ON, but ext-diag/${_source} does not exist yet "
-      "(the Godot bridge is not implemented). Configure with "
-      "-DMDN_SCAN_BUILD_GDEXTENSION=OFF.")
-  endif()
-endforeach()
+find_package(Threads REQUIRED)
 
 set(MDN_SCAN_GODOT_CPP_DIR "" CACHE PATH
     "Local godot-cpp 10.0.0-stable checkout; when set, nothing is downloaded")
@@ -35,6 +41,8 @@ set(MDN_SCAN_GODOT_CPP_DIR "" CACHE PATH
 include(FetchContent)
 set(GODOTCPP_API_VERSION "4.5" CACHE STRING "" FORCE)  # loads in Godot 4.5 and newer
 set(GODOTCPP_DISABLE_EXCEPTIONS OFF CACHE BOOL "" FORCE)
+# Same MSVC runtime as the rest of the project (/MD); two runtimes do not link.
+set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "" FORCE)
 set(GODOTCPP_TARGET "template_debug" CACHE STRING "")
 if(MDN_SCAN_GODOT_CPP_DIR)
   if(NOT EXISTS "${MDN_SCAN_GODOT_CPP_DIR}/CMakeLists.txt")
@@ -54,9 +62,12 @@ else()
 endif()
 FetchContent_MakeAvailable(godot-cpp)
 
-add_library(mdn_diag SHARED ${MDN_DIAG_SOURCES})
+add_library(mdn_diag SHARED
+  src/register_types.cpp
+  src/mdn_scanner.cpp
+)
 mdn_scan_target_defaults(mdn_diag)
-target_link_libraries(mdn_diag PRIVATE capo::core godot::cpp)
+target_link_libraries(mdn_diag PRIVATE mdn_diag_job godot::cpp Threads::Threads)
 
 get_target_property(_godot_suffix godot::cpp GODOTCPP_SUFFIX)
 set_target_properties(mdn_diag PROPERTIES

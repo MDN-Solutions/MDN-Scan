@@ -6,6 +6,7 @@
 //! synchronous Rust. With the default `godot` feature the crate also
 //! registers the Godot class `MdnDatabase` (see `godot_api.rs`).
 
+mod backup;
 mod db;
 mod digest;
 mod error;
@@ -23,6 +24,7 @@ mod validate;
 #[cfg(feature = "godot")]
 mod godot_api;
 
+pub use backup::{BackupImport, BackupStatus, MAX_REMINDER_DAYS};
 pub use db::{Database, DatabaseInit, SCHEMA_VERSION, now_ms};
 pub use digest::{crc32, sha256_hex};
 pub use error::{DataError, Result};

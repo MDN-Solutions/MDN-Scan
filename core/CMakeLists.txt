@@ -26,6 +26,9 @@ add_library(capo::core ALIAS capo_core)
 
 mdn_scan_target_defaults(capo_core)
 
+# Also linked into the Godot extension, a shared library.
+set_target_properties(capo_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_include_directories(capo_core PUBLIC
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
 )

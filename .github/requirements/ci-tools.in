@@ -8,5 +8,6 @@
 #     .github/requirements/ci-tools.in -o .github/requirements/ci-tools.txt
 clang-format==23.1.5
 ruff==0.17.5
+pytest==9.2.0
 gdtoolkit==4.5.0
 zizmor==1.32.0
