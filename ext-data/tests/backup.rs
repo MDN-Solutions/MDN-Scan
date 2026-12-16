@@ -215,15 +215,53 @@ fn import_refuses_objects_hidden_behind_the_sqlite_prefix() {
     assert_refused(&env, &backup, invalid(&backup));
 }
 
+const OWNER: &str = "Fulano Apagado da Silva";
+
+/// Whether the file holds the owner's name; false when it does not exist.
+fn contains(path: &Path) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| bytes.windows(OWNER.len()).any(|w| w == OWNER.as_bytes()))
+}
+
+#[test]
+fn deleting_a_vehicle_erases_it_from_the_open_files() {
+    let env = Env::new();
+    let (live, wal) = (env.path("live.db"), env.path("live.db-wal"));
+    let mut db = Database::open(&live).unwrap();
+    let mut input = common::vehicle_input("AAA0A00");
+    input.owner_name = OWNER.into();
+    let id = db.create_vehicle(&input).unwrap().id;
+    assert!(contains(&live) || contains(&wal));
+    db.delete_vehicle(id).unwrap();
+    // The connection is still open: nothing relies on closing it.
+    assert!(!contains(&live));
+    assert!(!contains(&wal));
+}
+
+#[test]
+fn old_files_are_cleaned_when_upgraded() {
+    let env = Env::new();
+    let live = env.path("live.db");
+    drop(env.other());
+    {
+        let conn = Connection::open(&live).unwrap();
+        conn.pragma_update_and_check(None, "secure_delete", false, |_| Ok(()))
+            .unwrap();
+        conn.execute("UPDATE vehicles SET owner_name = ?1", [OWNER])
+            .unwrap();
+        conn.execute("DELETE FROM vehicles", []).unwrap();
+        // Back to the previous schema version.
+        conn.execute_batch("DROP TABLE backup_state").unwrap();
+        conn.pragma_update(None, "user_version", SCHEMA_VERSION - 1)
+            .unwrap();
+    }
+    assert!(contains(&live), "the test needs leftovers in the live file");
+    let _db = Database::open(&live).unwrap();
+    assert!(!contains(&live));
+    assert!(!contains(&env.path("live.db-wal")));
+}
+
 #[test]
 fn erased_records_are_not_in_the_backup() {
-    const OWNER: &str = "Fulano Apagado da Silva";
-    let contains = |path: &Path| {
-        std::fs::read(path)
-            .unwrap()
-            .windows(OWNER.len())
-            .any(|w| w == OWNER.as_bytes())
-    };
     let env = Env::new();
     let live = env.path("live.db");
     // Erased by a connection that does not zero the pages, like old versions.

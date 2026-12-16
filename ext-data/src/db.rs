@@ -327,6 +327,10 @@ INSERT INTO backup_state (id) VALUES (1);
 ",
 ];
 
+/// Since this version the application zeroes erased records (`secure_delete`);
+/// files of older versions may still hold them in free pages.
+const ZEROES_ERASED_SINCE: i64 = 5;
+
 /// Latest schema version known by this build.
 pub const SCHEMA_VERSION: i64 = MIGRATIONS.len() as i64;
 
@@ -550,7 +554,24 @@ impl Database {
             tx.pragma_update(None, "user_version", target)?;
             tx.commit()?;
         }
+        if (1..ZEROES_ERASED_SINCE).contains(&current) {
+            // Once per old file. The migration is already committed and the
+            // data is sound: a failure here (disk full, file in use) must not
+            // keep the person from opening the database.
+            let _ = self.conn.execute_batch("VACUUM");
+            self.discard_old_pages();
+        }
         Ok(())
+    }
+
+    /// Empties the WAL file, which may still hold pages from before a
+    /// deletion. The deletion itself is already committed, so this is best
+    /// effort: while another connection is reading, the old pages stay until
+    /// a later checkpoint or until the last connection closes.
+    fn discard_old_pages(&self) {
+        let _ = self
+            .conn
+            .query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
     }
 
     /// Copies the whole database to `path` with the SQLite online backup API
@@ -779,6 +800,7 @@ impl Database {
                 id,
             });
         }
+        self.discard_old_pages();
         Ok(())
     }
 
@@ -914,6 +936,7 @@ impl Database {
                 id,
             });
         }
+        self.discard_old_pages();
         Ok(())
     }
 

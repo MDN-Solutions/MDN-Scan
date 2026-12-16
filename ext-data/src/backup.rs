@@ -310,5 +310,7 @@ fn stage(source: &Path, staged: &Path) -> Result<i64> {
             "as tabelas não são as que o MDN Scan cria",
         ));
     }
+    // Erased records left in a file of an older version are not imported.
+    migrated.conn.execute_batch("VACUUM")?;
     Ok(version)
 }
