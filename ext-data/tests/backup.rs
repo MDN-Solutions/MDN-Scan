@@ -191,6 +191,58 @@ fn import_refuses_removed_protections_and_broken_references() {
 }
 
 #[test]
+fn import_refuses_objects_hidden_behind_the_sqlite_prefix() {
+    let env = Env::new();
+    let backup = env.sample_backup();
+    let conn = Connection::open(&backup).unwrap();
+    conn.execute_batch(
+        "CREATE TRIGGER planted AFTER INSERT ON vehicles BEGIN DELETE FROM vehicles; END;
+         PRAGMA writable_schema = ON;
+         UPDATE sqlite_master SET name = 'sqlite_planted',
+             sql = replace(sql, 'planted', 'sqlite_planted') WHERE name = 'planted';
+         PRAGMA writable_schema = OFF;",
+    )
+    .unwrap();
+    let planted: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE name = 'sqlite_planted'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(planted, 1);
+    drop(conn);
+    assert_refused(&env, &backup, invalid(&backup));
+}
+
+#[test]
+fn erased_records_are_not_in_the_backup() {
+    const OWNER: &str = "Fulano Apagado da Silva";
+    let contains = |path: &Path| {
+        std::fs::read(path)
+            .unwrap()
+            .windows(OWNER.len())
+            .any(|w| w == OWNER.as_bytes())
+    };
+    let env = Env::new();
+    let live = env.path("live.db");
+    // Erased by a connection that does not zero the pages, like old versions.
+    drop(env.other());
+    {
+        let conn = Connection::open(&live).unwrap();
+        conn.pragma_update_and_check(None, "secure_delete", false, |_| Ok(()))
+            .unwrap();
+        conn.execute("UPDATE vehicles SET owner_name = ?1", [OWNER])
+            .unwrap();
+        conn.execute("DELETE FROM vehicles", []).unwrap();
+    }
+    assert!(contains(&live), "the test needs leftovers in the live file");
+    let db = Database::open(&live).unwrap();
+    db.export_backup(env.path("b.db"), 1).unwrap();
+    assert!(!contains(&env.path("b.db")));
+}
+
+#[test]
 fn import_refuses_a_truncated_backup() {
     let env = Env::new();
     let backup = env.sample_backup();

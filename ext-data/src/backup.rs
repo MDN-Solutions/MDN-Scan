@@ -104,13 +104,15 @@ impl Drop for Partial {
     }
 }
 
-/// Tables, indexes and triggers, as created by the migrations.
-fn schema(conn: &Connection) -> rusqlite::Result<Vec<(String, String)>> {
+/// Everything in the schema: type, name, table and SQL. No name is skipped,
+/// so nothing can hide behind the `sqlite_` prefix; the indexes SQLite creates
+/// for constraints are the same in every database made by the migrations.
+fn schema(conn: &Connection) -> rusqlite::Result<Vec<[String; 4]>> {
     conn.prepare(
-        "SELECT name, COALESCE(sql, '') FROM sqlite_master
-         WHERE name NOT LIKE 'sqlite\\_%' ESCAPE '\\' ORDER BY type, name",
+        "SELECT type, name, tbl_name, COALESCE(sql, '') FROM sqlite_master
+         ORDER BY type, name, tbl_name, sql",
     )?
-    .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+    .query_map([], |r| Ok([r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?]))?
     .collect()
 }
 
@@ -151,6 +153,8 @@ impl Database {
                 "UPDATE backup_state SET last_backup_at = ?1 WHERE id = 1",
                 [now],
             )?;
+            // Free pages may still hold erased records (owner, phone...).
+            copy.execute_batch("VACUUM")?;
             let problems = quick_check(&copy)?;
             if !problems.is_empty() {
                 return Err(invalid_database(&partial.0, &problems.join("; ")));

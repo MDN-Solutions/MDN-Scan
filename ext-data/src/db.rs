@@ -513,6 +513,9 @@ impl Database {
         let _mode: String =
             conn.pragma_update_and_check(None, "journal_mode", "WAL", |r| r.get(0))?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
+        // Erased records (a deleted vehicle and its owner) are overwritten
+        // with zeros instead of staying in free pages.
+        let _on: i64 = conn.pragma_update_and_check(None, "secure_delete", true, |r| r.get(0))?;
         let mut db = Self { conn };
         db.migrate()?;
         Ok(db)
