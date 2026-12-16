@@ -13,3 +13,6 @@ select = [
     "PTH",      # use pathlib
     "RUF",
 ]
+
+[lint.per-file-ignores]
+"tools/tests/*" = ["S101"] # pytest uses assert

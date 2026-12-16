@@ -1,11 +1,12 @@
 # `ext-diag/` — diagnostic Godot bridge agent instructions
 
-The C++ GDExtension intended to expose the diagnostic core to Godot is not
-implemented yet. `MDN_SCAN_BUILD_GDEXTENSION` is off by default, and enabling it
-currently requires bridge source files that do not exist. Do not describe the
-bridge as usable until it builds and is tested in Godot.
+C++ GDExtension that exposes the read-only scan to Godot as the `MdnScanner`
+node. `src/scan_job.*` has no Godot types and is always built and tested;
+`src/mdn_scanner.*` is the binding, built with `MDN_SCAN_BUILD_GDEXTENSION=ON`
+(off by default). CI builds it on Linux and Windows, but it has not been
+exercised inside Godot yet: do not describe it as usable until it is.
 
-When implementing it:
+When changing it:
 
 - Keep it a thin adapter over `capo::diag`, `capo::elm327` and `capo::transport`.
   Do not duplicate ELM327, OBD-II, DTC or VIN parsing in the binding.

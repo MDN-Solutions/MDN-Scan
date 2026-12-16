@@ -129,6 +129,8 @@ jobs:
         run: |
           ruff check --output-format=github tools scripts
           ruff format --check tools scripts
+      - name: pytest (tools/)
+        run: pytest -p no:cacheprovider tools
       - name: gdtoolkit (godot/)
         run: |
           gdlint godot
@@ -261,6 +263,62 @@ jobs:
           path: build/${{ matrix.preset }}/junit.xml
           if-no-files-found: ignore
           retention-days: 14
+
+  ext-diag:
+    name: Godot bridge (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-24.04
+            preset: ci-gcc
+          - name: Windows
+            os: windows-2025
+            preset: ci-msvc
+    env:
+      PRESET: ${{ matrix.preset }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ninja-build
+      - name: MSVC developer environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: x64
+      # godot-cpp is downloaded from the pinned release (URL_HASH).
+      - name: Configure
+        run: cmake --preset "${PRESET}" -DMDN_SCAN_BUILD_RUST=OFF -DMDN_SCAN_BUILD_GDEXTENSION=ON
+      - name: Build
+        run: cmake --build --preset "${PRESET}" --target mdn_diag mdn_diag_tests
+      - name: Test
+        run: ctest --preset "${PRESET}" -R '^ScanJob\.' --no-tests=error
+      - name: Check the library that Godot loads
+        run: |
+          # Same file name and entry point as godot/bin/mdn_diag.gdextension.
+          if [[ "${RUNNER_OS}" == "Windows" ]]; then
+            library=godot/bin/libmdn_diag.windows.template_debug.x86_64.dll
+            symbols=$(dumpbin -nologo -exports "${library}")
+            python scripts/check-hardening-pe.py --require-cet "${library}"
+          else
+            library=godot/bin/libmdn_diag.linux.template_debug.x86_64.so
+            symbols=$(nm --dynamic --defined-only "${library}")
+            scripts/check-hardening.sh "${library}"
+          fi
+          grep -w mdn_diag_library_init <<< "${symbols}"
 
   # ---------------------------------------------------------------- stage 2 --
   sanitizers:
@@ -440,7 +498,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: always()
-    needs: [rustfmt, clang-format, typos, workflows, scripts, clippy, build, sanitizers, clang-tidy, fuzz, obd-emulator, docker]
+    needs: [rustfmt, clang-format, typos, workflows, scripts, clippy, build, ext-diag, sanitizers, clang-tidy, fuzz, obd-emulator, docker]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

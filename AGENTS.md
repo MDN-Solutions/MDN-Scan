@@ -15,7 +15,9 @@ Do not confuse the product roadmap with implemented behavior:
 
 - `core/` and the temporary `app/` CLI currently perform read-only diagnostics.
 - `ext-data/` implements local SQLite persistence, scan import and PDF reports.
-- `ext-diag/` is an unimplemented C++ Godot bridge; it is disabled by default.
+- `ext-diag/` is the C++ Godot bridge (`MdnScanner`, read-only scan). It builds
+  and its engine-free part is tested, but it has not been exercised inside Godot
+  yet; the extension is disabled by default.
 - `godot/` currently contains project placeholders and extension descriptors,
   not a completed UI or 3D workflow.
 - `bridge-j2534/` and the Blender, FIPE and simulator tool directories are
@@ -34,7 +36,7 @@ The intended data flow is:
 4. `core/dtc` models and classifies trouble codes and looks up offline generic
    descriptions; `core/vehicle` validates and decodes VIN information.
 5. `core/diag` orchestrates a scan and emits the `ScanReport` JSON contract.
-6. `app/` is a temporary CLI consumer. `ext-diag/` is intended to expose the
+6. `app/` is a temporary CLI consumer. `ext-diag/` exposes the
    diagnostic core to Godot.
 7. `ext-data/` validates and imports scan JSON, persists workshop records and
    evidence locally, and creates PDF reports. `godot/` is intended to provide

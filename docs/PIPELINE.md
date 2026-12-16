@@ -56,8 +56,10 @@ ECUs, data packages), so the C++ side is checked at several levels:
   Godot export is packaged.
 - `ext-data/` — Rust GDExtension, a member of the root Cargo workspace, built by
   CMake through Corrosion (`MDN_SCAN_BUILD_RUST`).
-- `ext-diag/` and `bridge-j2534/` are added automatically once they have a
-  `CMakeLists.txt` (the bridge only in 32-bit Windows builds). Call
+- `ext-diag/` — C++ GDExtension. The CI job "Godot bridge" builds it with
+  `MDN_SCAN_BUILD_GDEXTENSION=ON` on Linux and Windows.
+- `bridge-j2534/` is added automatically once it has a `CMakeLists.txt` (only in
+  32-bit Windows builds). Call
   `mdn_scan_target_defaults(<target>)` on every new target to get the warnings
   and hardening flags.
 - `CPP_DIRS` in `ci.yml` lists the C++ directories for clang-format/clang-tidy.
