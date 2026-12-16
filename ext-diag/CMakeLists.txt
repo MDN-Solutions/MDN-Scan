@@ -41,6 +41,8 @@ set(MDN_SCAN_GODOT_CPP_DIR "" CACHE PATH
 include(FetchContent)
 set(GODOTCPP_API_VERSION "4.5" CACHE STRING "" FORCE)  # loads in Godot 4.5 and newer
 set(GODOTCPP_DISABLE_EXCEPTIONS OFF CACHE BOOL "" FORCE)
+# Same MSVC runtime as the rest of the project (/MD); two runtimes do not link.
+set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "" FORCE)
 set(GODOTCPP_TARGET "template_debug" CACHE STRING "")
 if(MDN_SCAN_GODOT_CPP_DIR)
   if(NOT EXISTS "${MDN_SCAN_GODOT_CPP_DIR}/CMakeLists.txt")
