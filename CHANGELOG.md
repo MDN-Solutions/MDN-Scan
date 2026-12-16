@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/MDN-Solutions/MDN-Scan/compare/v0.3.0...v0.4.0) (2026-12-16)
+
+
+### Features
+
+* adiciona backup do banco, relatório genérico e ponte com o Godot ([40c555b](https://github.com/MDN-Solutions/MDN-Scan/commit/40c555b58b9b60622865137a16028f9840f83c5e))
+
+
+### Bug Fixes
+
+* **data:** apaga também do WAL e de bancos antigos os registros excluídos ([2a495dc](https://github.com/MDN-Solutions/MDN-Scan/commit/2a495dc210de674478e900b72087c8c564a944d5))
+* **data:** repete a limpeza de registros excluídos até ela terminar ([88d1c7e](https://github.com/MDN-Solutions/MDN-Scan/commit/88d1c7e0eb982cb46a200a13b654f8d06729baeb))
+* **data:** tira registros apagados do backup e compara todo o esquema na importação ([d3d8720](https://github.com/MDN-Solutions/MDN-Scan/commit/d3d8720262e843f9ce2e7f694c20c3fe6afc3e74))
+
 ## [0.3.0](https://github.com/MDN-Solutions/MDN-Scan/compare/v0.2.0...v0.3.0) (2026-12-15)
 
 
