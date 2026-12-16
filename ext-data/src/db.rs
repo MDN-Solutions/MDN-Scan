@@ -316,6 +316,15 @@ BEGIN SELECT RAISE(ABORT, 'remap history is append-only'); END;
 CREATE TRIGGER remap_files_are_kept BEFORE DELETE ON remap_files
 BEGIN SELECT RAISE(ABORT, 'remap files are never deleted'); END;
 ",
+    // Backup date and reminder interval in days (0: no reminder).
+    r"
+CREATE TABLE backup_state (
+    id             INTEGER PRIMARY KEY CHECK (id = 1),
+    last_backup_at INTEGER,
+    reminder_days  INTEGER NOT NULL DEFAULT 7 CHECK (reminder_days BETWEEN 0 AND 365)
+) STRICT;
+INSERT INTO backup_state (id) VALUES (1);
+",
 ];
 
 /// Latest schema version known by this build.
@@ -333,7 +342,7 @@ pub struct DatabaseInit {
 }
 
 /// `PRAGMA quick_check` messages; empty when the file is sound.
-fn quick_check(conn: &Connection) -> rusqlite::Result<Vec<String>> {
+pub(crate) fn quick_check(conn: &Connection) -> rusqlite::Result<Vec<String>> {
     let mut stmt = conn.prepare("PRAGMA quick_check")?;
     let rows = stmt.query_map([], |row| row.get::<_, String>(0))?;
     Ok(rows
@@ -343,7 +352,7 @@ fn quick_check(conn: &Connection) -> rusqlite::Result<Vec<String>> {
         .collect())
 }
 
-fn invalid_database(path: &Path, reason: &str) -> DataError {
+pub(crate) fn invalid_database(path: &Path, reason: &str) -> DataError {
     DataError::InvalidDatabase {
         path: path.to_owned(),
         reason: reason.to_owned(),
@@ -351,7 +360,7 @@ fn invalid_database(path: &Path, reason: &str) -> DataError {
 }
 
 /// SQLite errors of opening a file, in terms the person can act on.
-fn open_error(path: &Path, e: rusqlite::Error) -> DataError {
+pub(crate) fn open_error(path: &Path, e: rusqlite::Error) -> DataError {
     use rusqlite::ErrorCode;
     match e.sqlite_error_code() {
         Some(ErrorCode::NotADatabase) => invalid_database(path, "não é um banco de dados SQLite"),

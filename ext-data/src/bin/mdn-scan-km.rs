@@ -47,6 +47,12 @@ Comandos:
                                        Importa uma leitura de `mdn-scan km read`
   report   --vehicle-id <n> --output <arquivo.pdf>
                                        Grava a análise e gera o relatório PDF
+  backup export --output <arquivo.db>  Copia todo o banco para um único arquivo novo
+  backup import --input <arquivo.db> --yes
+                                       Troca TODOS os dados pelos do backup; o banco
+                                       atual é guardado antes em outro arquivo
+  backup status [--remind-days <n>]    Data do último backup; muda o intervalo do
+                                       lembrete (padrão: 7 dias; 0 desliga)
   read     <conexão>                   (no mdn-scan) Lê 0xA6/0x31/0x21 do veículo
 
 Nos comandos com --vehicle-id, exceto vehicle edit, pode-se usar --plate <placa>.
@@ -95,7 +101,7 @@ struct VehicleArgs {
 #[derive(Default)]
 struct Args {
     command: String,
-    /// Second word of `vehicle add|list|edit`.
+    /// Second word of `vehicle add|list|edit` and `backup export|import|status`.
     action: String,
     vehicle: VehicleArgs,
     search: String,
@@ -112,6 +118,9 @@ struct Args {
     vin: Option<String>,
     obd: Option<String>,
     output: Option<String>,
+    input: Option<String>,
+    remind_days: Option<u16>,
+    yes: bool,
     tolerance_km: Option<u32>,
     save: bool,
     json: bool,
@@ -137,6 +146,7 @@ fn parse_args(argv: &[String]) -> Result<Args, Failure> {
         match arg.as_str() {
             "--json" => a.json = true,
             "--save" => a.save = true,
+            "--yes" => a.yes = true,
             "--db" => a.db = Some(value()?),
             "--vehicle-id" => a.vehicle_id = Some(number(value()?)?),
             "--inspection" => a.inspection = Some(number(value()?)?),
@@ -179,6 +189,14 @@ fn parse_args(argv: &[String]) -> Result<Args, Failure> {
             "--vin" => a.vin = Some(value()?),
             "--obd" => a.obd = Some(value()?),
             "--output" => a.output = Some(value()?),
+            "--input" => a.input = Some(value()?),
+            "--remind-days" => {
+                let text = value()?;
+                a.remind_days = Some(
+                    text.parse()
+                        .map_err(|_| usage(format!("número de dias inválido: {text}")))?,
+                );
+            }
             "--tolerance-km" => {
                 let text = value()?;
                 a.tolerance_km = Some(
@@ -189,7 +207,11 @@ fn parse_args(argv: &[String]) -> Result<Args, Failure> {
             other if !other.starts_with('-') && a.command.is_empty() => {
                 a.command = other.to_owned();
             }
-            other if !other.starts_with('-') && a.command == "vehicle" && a.action.is_empty() => {
+            other
+                if !other.starts_with('-')
+                    && matches!(a.command.as_str(), "vehicle" | "backup")
+                    && a.action.is_empty() =>
+            {
                 a.action = other.to_owned();
             }
             other => return Err(usage(format!("opção desconhecida: {other}"))),
@@ -216,7 +238,20 @@ fn open_db(a: &Args) -> Result<Database, Failure> {
              mdn-scan km init --db {path}"
         )));
     }
-    Ok(Database::open(&path)?)
+    let db = Database::open(&path)?;
+    if a.command != "backup" {
+        remind_backup(&db)?;
+    }
+    Ok(db)
+}
+
+/// Periodic reminder, on stderr so it never mixes with the output.
+fn remind_backup(db: &Database) -> CmdResult {
+    let tz = db.workshop()?.utc_offset_minutes;
+    if let Some(text) = db.backup_status(now_ms())?.reminder_pt(tz) {
+        eprintln!("Lembrete: {text}. Para fazer: mdn-scan km backup export --output <arquivo.db>");
+    }
+    Ok(())
 }
 
 fn cmd_init(a: &Args) -> CmdResult {
@@ -779,6 +814,107 @@ fn cmd_report(a: &Args) -> CmdResult {
     Ok(())
 }
 
+/// The exported file has no calibration files: they are in a folder.
+const REMAP_FILES_NOTE: &str = "Atenção: os arquivos de calibração (remap) ficam na pasta de \
+     arquivos e não entram no backup do banco. Copie essa pasta também.";
+
+fn cmd_backup(a: &Args) -> CmdResult {
+    match a.action.as_str() {
+        "export" => {
+            let output = a
+                .output
+                .as_deref()
+                .ok_or_else(|| usage("informe --output"))?;
+            let db = open_db(a)?;
+            let now = now_ms();
+            db.export_backup(output, now)?;
+            let remap_files = db.backup_status(now)?.remap_files;
+            if a.json {
+                println!("{}", json!({"output": output, "remap_files": remap_files}));
+            } else {
+                println!("Backup gravado em {output}");
+                if remap_files > 0 {
+                    println!("{REMAP_FILES_NOTE}");
+                }
+            }
+        }
+        "import" => {
+            let input = a.input.as_deref().ok_or_else(|| usage("informe --input"))?;
+            if !a.yes {
+                return Err(usage(
+                    "a importação troca todos os dados do banco pelos do backup; confirme com --yes",
+                ));
+            }
+            let mut db = open_db(a)?;
+            let now = now_ms();
+            let previous = format!("{}.antes-da-importacao-{now}.db", db_path(a)?);
+            let done = db.import_backup(input, &previous, now)?;
+            let remap_files = db.backup_status(now)?.remap_files;
+            if a.json {
+                println!(
+                    "{}",
+                    json!({
+                        "input": input,
+                        "source_schema_version": done.source_version,
+                        "vehicles": done.vehicles,
+                        "inspections": done.inspections,
+                        "previous_data": previous,
+                        "remap_files": remap_files,
+                    })
+                );
+            } else {
+                println!(
+                    "Backup importado: {} veículo(s) e {} inspeção(ões).\n\
+                     Os dados anteriores foram guardados em {previous}",
+                    done.vehicles, done.inspections
+                );
+                if remap_files > 0 {
+                    println!("{REMAP_FILES_NOTE}");
+                }
+            }
+        }
+        "status" => {
+            let db = open_db(a)?;
+            if let Some(days) = a.remind_days {
+                db.set_backup_reminder_days(days)?;
+            }
+            let s = db.backup_status(now_ms())?;
+            if a.json {
+                println!(
+                    "{}",
+                    json!({
+                        "last_backup_at": s.last_backup_at,
+                        "reminder_days": s.reminder_days,
+                        "due": s.due,
+                        "remap_files": s.remap_files,
+                    })
+                );
+                return Ok(());
+            }
+            let tz = db.workshop()?.utc_offset_minutes;
+            println!(
+                "Último backup: {}",
+                s.last_backup_at
+                    .map_or("nenhum".to_owned(), |at| format_datetime_pt(at, tz))
+            );
+            match s.reminder_days {
+                0 => println!("Lembrete: desligado"),
+                days => println!("Lembrete: a cada {days} dia(s)"),
+            }
+            if s.due {
+                println!("Está na hora de fazer um novo backup.");
+            }
+        }
+        "" => {
+            return Err(usage(
+                "informe backup export, backup import ou backup status",
+            ));
+        }
+        other => return Err(usage(format!("comando desconhecido: backup {other}"))),
+    }
+    Ok(())
+}
+
 fn run(argv: &[String]) -> CmdResult {
     let a = parse_args(argv)?;
     match a.command.as_str() {
@@ -789,6 +925,7 @@ fn run(argv: &[String]) -> CmdResult {
         "add" => cmd_add(&a),
         "import" => cmd_import(&a),
         "report" => cmd_report(&a),
+        "backup" => cmd_backup(&a),
         "" => Err(usage("informe um comando")),
         other => Err(usage(format!("comando desconhecido: {other}"))),
     }

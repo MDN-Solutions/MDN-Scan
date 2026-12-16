@@ -139,6 +139,10 @@ pub enum DataError {
     #[error("integrity check failed: {0}")]
     Integrity(String),
 
+    /// Backup or import refused (detail in Portuguese).
+    #[error("backup error: {0}")]
+    Backup(String),
+
     /// PDF generation failed (embedded font could not be parsed/subset).
     #[error("PDF report error: {0}")]
     Report(String),
@@ -170,6 +174,7 @@ impl DataError {
             Self::InvalidFirmware(_) => "invalid_firmware",
             Self::InvalidRemap(_) => "invalid_remap",
             Self::Integrity(_) => "integrity",
+            Self::Backup(_) => "backup",
             Self::Report(_) => "report",
         }
     }
@@ -232,6 +237,7 @@ impl DataError {
             Self::InvalidFirmware(e) => format!("Arquivo de calibração inválido: {e}."),
             Self::InvalidRemap(e) => format!("Operação recusada: {e}."),
             Self::Integrity(e) => format!("Falha de integridade: {e}."),
+            Self::Backup(e) => format!("Backup não realizado: {e}."),
             Self::Report(e) => format!("Erro ao gerar o relatório PDF: {e}"),
         }
     }

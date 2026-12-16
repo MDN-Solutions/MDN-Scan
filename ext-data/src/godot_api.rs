@@ -780,6 +780,71 @@ impl MdnDatabase {
         self.with_db(|db| data(db.backup_to(&path)), |(), _| path.to_variant())
     }
 
+    /// Exports everything to a new single file (never overwrites) and
+    /// records the date for the reminder. Value: absolute path written.
+    #[func]
+    fn export_backup(&mut self, path: GString) -> VarDictionary {
+        let path = resolve_path(&path);
+        self.with_db(
+            |db| data(db.export_backup(&path, crate::now_ms())),
+            |(), _| path.to_variant(),
+        )
+    }
+
+    /// Replaces ALL data with a backup, after validating it; the current
+    /// data is first saved to `previous_data` (a new file). Ask the user to
+    /// confirm before calling. Value: `{"source_schema_version": int,
+    /// "vehicles": int, "inspections": int, "previous_data": String}`.
+    #[func]
+    fn import_backup(&mut self, path: GString, previous_data: GString) -> VarDictionary {
+        let path = resolve_path(&path);
+        let previous = resolve_path(&previous_data);
+        self.with_db(
+            |db| data(db.import_backup(&path, &previous, crate::now_ms())),
+            |done, _| {
+                let mut d = VarDictionary::new();
+                d.set("source_schema_version", done.source_version);
+                d.set("vehicles", done.vehicles);
+                d.set("inspections", done.inspections);
+                d.set("previous_data", previous.as_str());
+                d.to_variant()
+            },
+        )
+    }
+
+    /// Value: `{"last_backup_at": int or null, "reminder_days": int,
+    /// "due": bool, "reminder_text": String or null, "remap_files": int}`.
+    /// Calibration files (`remap_files` of them) are not in the backup.
+    #[func]
+    fn backup_status(&mut self) -> VarDictionary {
+        self.with_db(
+            |db| data(db.backup_status(crate::now_ms())),
+            |s, tz| {
+                let mut d = VarDictionary::new();
+                d.set("last_backup_at", opt(s.last_backup_at));
+                d.set("reminder_days", i64::from(s.reminder_days));
+                d.set("due", s.due);
+                d.set(
+                    "reminder_text",
+                    opt(s.reminder_pt(tz).map(|t| GString::from(t.as_str()))),
+                );
+                d.set("remap_files", s.remap_files);
+                d.to_variant()
+            },
+        )
+    }
+
+    /// Days between backup reminders (0 turns them off). Value: null.
+    #[func]
+    fn set_backup_reminder_days(&mut self, days: i64) -> VarDictionary {
+        // Out of range values reach the data layer, which refuses them.
+        let days = u16::try_from(days).unwrap_or(u16::MAX);
+        self.with_db(
+            |db| data(db.set_backup_reminder_days(days)),
+            |(), _| Variant::nil(),
+        )
+    }
+
     /// Normalized plate (`ABC1234`/`ABC1D23`), or `""` when invalid.
     #[func]
     fn normalize_plate(text: GString) -> GString {

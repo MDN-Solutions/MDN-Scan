@@ -9,6 +9,8 @@ extend-ignore-re = ["NOLINT(NEXTLINE|BEGIN|END)?\\([^)]*\\)"]
 
 [default.extend-words]
 # Portuguese
+copie = "copie"
+confirme = "confirme"
 auxiliar = "auxiliar"
 comando = "comando"
 eles = "eles"

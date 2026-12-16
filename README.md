@@ -121,6 +121,17 @@ build/dev/app/mdn-scan km analyze --db mdn.db --vehicle-id 1 [--save] [--json]
 build/dev/app/mdn-scan km report  --db mdn.db --vehicle-id 1 --output km.pdf
 ```
 
+Backup of the whole database in one file. Importing replaces all the data: the
+file is validated first and the current data is saved next to the database. A
+reminder appears when the last backup is older than 7 days. Calibration files
+(`remap`) are kept in a folder, outside the database: copy it as well.
+
+```bash
+build/dev/app/mdn-scan km backup export --db mdn.db --output backup-2026-12-15.db
+build/dev/app/mdn-scan km backup import --db mdn.db --input backup-2026-12-15.db --yes
+build/dev/app/mdn-scan km backup status --db mdn.db [--remind-days 30]   # 0 turns it off
+```
+
 ECU calibration files (`mdn-scan remap`; files only, never the ECU):
 
 ```bash
@@ -134,9 +145,15 @@ build/dev/app/mdn-scan remap report  --db mdn.db --project 1 --output projeto-1.
 ```
 
 On Linux, serial access needs the `dialout` group. Godot loads the data
-library from `godot/bin/` (see `godot/bin/mdn_data.gdextension`); the C++
-bridge `ext-diag` is not written yet, so `mdn_diag.gdextension` has no library
-to load for now.
+library from `godot/bin/` (see `godot/bin/mdn_data.gdextension`). The C++
+bridge `ext-diag` (node `MdnScanner`, read-only scan) is not part of the default
+build; it compiles on Linux and Windows but has not been exercised inside Godot
+yet:
+
+```bash
+cmake --preset dev -DMDN_SCAN_BUILD_GDEXTENSION=ON   # downloads godot-cpp (pinned)
+cmake --build --preset dev --target mdn_diag         # writes godot/bin/libmdn_diag.*
+```
 
 Pipeline details (CI, security, releases) are in [docs/PIPELINE.md](docs/PIPELINE.md).
 Building and testing in a container (Linux, macOS Intel), the development

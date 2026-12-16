@@ -848,9 +848,11 @@ pub fn render_inspection_report_at(
     finish_document(&fonts, l, generated_at, tz, &title)
 }
 
+/// Name at the top of the reports: the workshop's when registered; otherwise
+/// the report is generic and carries the program's name.
 fn workshop_name(workshop: &Workshop) -> String {
     if workshop.name.trim().is_empty() {
-        "Oficina não cadastrada".to_owned()
+        "MDN Scan".to_owned()
     } else {
         workshop.name.trim().to_owned()
     }
