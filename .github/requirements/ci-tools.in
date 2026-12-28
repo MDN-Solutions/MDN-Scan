@@ -6,8 +6,8 @@
 #   uv pip compile --python-version 3.13 --generate-hashes --universal \
 #     --exclude-newer "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)" \
 #     .github/requirements/ci-tools.in -o .github/requirements/ci-tools.txt
-clang-format==23.1.5
-ruff==0.17.7
+clang-format==23.1.8
+ruff==0.17.8
 pytest==9.2.0
 gdtoolkit==4.8.0
 zizmor==1.33.1
