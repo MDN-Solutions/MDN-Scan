@@ -14,7 +14,7 @@ repository = "https://github.com/MDN-Solutions/MDN-Scan"
 [workspace.dependencies]
 # ext-data: local persistence (SQLite compiled from source, no system library)
 # and PDF reports.
-rusqlite = { version = "0.41", default-features = false, features = ["bundled", "backup"] }
+rusqlite = { version = "0.44", default-features = false, features = ["bundled", "backup"] }
 pdf-writer = "0.15"
 subsetter = "0.2"
 skrifa = "0.42"
